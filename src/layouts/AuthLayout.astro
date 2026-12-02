@@ -10,15 +10,16 @@ interface Props {
   headline: string;
   accent?: string;
   lede: string;
+  alignTop?: boolean;
 }
 
-const { title, headline, accent, lede } = Astro.props;
+const { title, headline, accent, lede, alignTop = false } = Astro.props;
 const [before, after] = accent ? headline.split(accent) : [headline, ''];
 ---
 
 <BaseLayout title={title}>
   <div class="auth">
-    <main class="auth-grid" id="main" tabindex="-1">
+    <main class:list={["auth-grid", { "align-top": alignTop }]} id="main" tabindex="-1">
       <section class="hero">
         <Logo size={26} />
         <h1>
@@ -40,9 +41,9 @@ const [before, after] = accent ? headline.split(accent) : [headline, ''];
     </main>
 
     <footer class="auth-foot">
-      <span>SecondServe Desktop</span>
+      <span>Hapag</span>
       <ThemeToggle />
-      <span>Good products deserve a second chance</span>
+      <span>A place at the table for everyone</span>
     </footer>
   </div>
 </BaseLayout>
@@ -51,7 +52,7 @@ const [before, after] = accent ? headline.split(accent) : [headline, ''];
   .auth {
     display: flex;
     flex-direction: column;
-    min-height: calc(100vh - var(--chrome-h));
+    min-height: 100vh;
   }
 
   .auth-grid {
@@ -65,6 +66,9 @@ const [before, after] = accent ? headline.split(accent) : [headline, ''];
     margin: 0 auto;
     padding: 48px 48px;
   }
+
+  .auth-grid.align-top { align-items: start; }
+  @media (min-width:900px) { .align-top .hero { padding-top: 32px; position:sticky; top:32px; } }
 
   .auth-grid:focus {
     outline: none;

@@ -1,11 +1,13 @@
+
 ---
 import AuthLayout from '../layouts/AuthLayout.astro';
+import PasswordField from '../components/PasswordField.astro';
 
 const landings = [
-  { role: 'Buyer', destination: 'Shop tab', href: '/buyer/shop' },
-  { role: 'Seller', destination: 'Overview tab', href: '/seller' },
-  { role: 'Partner', destination: 'Surplus Board', href: '/partner' },
-  { role: 'Administrator', destination: 'User Management tab', href: '/admin' },
+  { role: 'Buyer', destination: 'Shop tab' },
+  { role: 'Seller', destination: 'Overview tab' },
+  { role: 'Partner', destination: 'Surplus Board' },
+  { role: 'Administrator', destination: 'User Management tab' },
 ];
 ---
 
@@ -18,37 +20,98 @@ const landings = [
     {
       landings.map((landing) => (
         <li>
-          <a href={landing.href}>
+          <div class="landing">
             <strong>{landing.role}</strong>
             <span>&rarr; {landing.destination}</span>
-          </a>
+          </div>
         </li>
       ))
     }
   </ul>
 
-  <form class="signin" method="post" data-demo-form data-next="/buyer/shop">
+  <form class="signin" method="post">
     <h2 class="display-title">Sign in</h2>
 
     <div class="field">
-      <label class="field-label" for="username">Username</label>
-      <input class="input" id="username" name="username" value="maria_c" autocomplete="username" required data-error="Enter your username." />
+      <label class="field-label" for="email">Email</label>
+      <input
+        class="input"
+        id="email"
+        name="email"
+        type="email"
+        autocomplete="email"
+        placeholder="Enter your email"
+        required
+      />
     </div>
 
     <div class="field">
-      <label class="field-label" for="password">Password</label>
-      <input class="input" id="password" name="password" type="password" value="secondserve" autocomplete="current-password" required data-error="Enter your password." />
+      <label class="field-label" for="password">
+        Password
+      </label>
+      <PasswordField id="password" autocomplete="current-password" />
     </div>
 
-    <button class="btn btn-primary btn-lg btn-block" type="submit">Sign in</button>
+    <p class="alt"><a href="/forgot-password">Forgot password?</a></p>
 
-    <p class="alt">New to SecondServe? <a href="/register">Register</a></p>
+    <button
+      class="btn btn-primary btn-lg btn-block"
+      type="submit"
+    >
+      Sign in
+    </button>
+
+    <p
+      role="status"
+      aria-live="polite"
+      class="login-status"
+      data-login-status
+      hidden
+    ></p>
+
+    <p class="alt">
+      New to Hapag?
+      <a href="/register">Register</a>
+    </p>
   </form>
 </AuthLayout>
 
 <script>
-  import { initDemoForms } from '../scripts/demo-forms';
-  initDemoForms();
+  import { supabase } from '../api/supabase';
+  import { liveValidate, validate } from '../scripts/validate';
+  import { authMessage, finishAccount, endLocalSession, clearAccountCache, destinations } from '../scripts/auth-flow';
+  const form = document.querySelector<HTMLFormElement>('.signin')!;
+  const button = form.querySelector<HTMLButtonElement>('button[type="submit"]')!;
+  const status = form.querySelector<HTMLElement>('[data-login-status]')!;
+  liveValidate(form);
+  const message = (text: string, state = 'info') => { status.hidden = false; status.dataset.state = state; status.textContent = text; };
+  form.addEventListener('submit', async event => {
+    event.preventDefault();
+    if (button.disabled || !validate(form)) return;
+    button.disabled = true; button.setAttribute('aria-busy','true'); button.textContent = 'Signing in…';
+    message('Signing in…');
+    let authenticated = false;
+    try {
+      const { data, error } = await supabase.auth.signInWithPassword({ email: (form.querySelector<HTMLInputElement>('#email')!).value.trim(), password: (form.querySelector<HTMLInputElement>('#password')!).value });
+      if (error) throw error;
+      if (!data.session || !data.user) throw new Error('Please verify your email first.');
+      authenticated = true;
+      const account = await finishAccount(data.session.access_token, data.user.user_metadata?.secondserveProfile, message);
+      if (account.id !== data.user.id) throw new Error('Account session mismatch. Sign in again.');
+      if (account.status !== 'active') {
+        const messages: Record<string,string> = { pending:'Your account is waiting for administrator approval.', declined:'Your account registration was declined.', banned:'Your account has been suspended.' };
+        message(messages[account.status] ?? 'Your account is not active.', 'warning');
+        await endLocalSession(); return;
+      }
+      clearAccountCache();
+      try { sessionStorage.setItem('hapag-verified-account',JSON.stringify({ id:account.id, role:account.role, username:account.username, at:Date.now() })); localStorage.setItem(`hapag-idle:${account.id}`,`${account.id}:${Date.now()}`); } catch { /* storage unavailable */ }
+      message('Login successful! Redirecting…', 'success');
+      location.assign(destinations[account.role]);
+    } catch(error) {
+      if (authenticated) await endLocalSession().catch(()=>{});
+      message(authMessage(error), 'error');
+    } finally { button.disabled=false; button.removeAttribute('aria-busy'); button.textContent='Sign in'; }
+  });
 </script>
 
 <style>
@@ -60,23 +123,18 @@ const landings = [
     max-width: 420px;
   }
 
-  .landings a {
+  .landing {
     display: flex;
     align-items: baseline;
     justify-content: space-between;
     gap: 16px;
     padding: 12px 16px;
     border-radius: var(--r-md);
-    transition: background var(--dur) var(--ease-out);
   }
-
-  .landings a:hover { background: var(--s3); }
-  .landings a:hover strong { color: var(--brick-text); }
 
   .landings strong {
     font-size: var(--fs-lg);
     font-weight: 600;
-    transition: color var(--dur-fast) var(--ease-out);
   }
 
   .landings span {
@@ -91,6 +149,16 @@ const landings = [
   .signin .btn {
     margin-top: 24px;
   }
+
+  .login-status {
+    margin-top: 16px;
+    font-size: var(--fs-sm);
+    line-height: 1.5;
+    color: var(--muted);
+  }
+  .login-status[data-state="error"] { color: var(--brick-text); }
+  .login-status[data-state="success"] { color: var(--ok); }
+  .login-status[data-state="warning"] { color: var(--warn); background:var(--warn-bg); padding:12px; border-radius:12px; }
 
   .alt {
     margin-top: 16px;

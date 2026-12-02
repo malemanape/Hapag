@@ -4,8 +4,7 @@ import Sidebar from '../components/Sidebar.astro';
 import Logo from '../components/Logo.astro';
 import Icon from '../components/Icon.astro';
 import ThemeToggle from '../components/ThemeToggle.astro';
-import { navFor, notificationsFor, notificationsHref, roleLabel } from '../data/nav';
-import { unreadCount } from '../data/store';
+import { navFor, notificationsHref, roleLabel } from '../data/nav';
 import type { Role } from '../data/types';
 
 interface Props {
@@ -23,12 +22,11 @@ interface Props {
   activeHref?: string;
 }
 
-const { role, username, section, heading, subtitle, highlight, activeHref } = Astro.props;
+const { role, section, heading, subtitle, highlight, activeHref } = Astro.props;
 const nav = navFor(role);
 const current = activeHref ?? (Astro.url.pathname.replace(/\/$/, '') || '/');
 const hasRail = Astro.slots.has('rail');
 const hasActions = Astro.slots.has('actions');
-const unread = unreadCount(notificationsFor[role]);
 
 // Only highlight words that are really in the subtitle; otherwise show it plain.
 const [before, after] =
@@ -37,7 +35,8 @@ const showHighlight = Boolean(highlight && subtitle?.includes(highlight));
 ---
 
 <BaseLayout title={`${roleLabel[role]} · ${section}`}>
-  <div class:list={['app', { 'has-rail': hasRail }]}>
+  <p class="auth-loading" data-auth-loading role="status">Checking your account...</p>
+  <div class:list={['app', { 'has-rail': hasRail }]} data-required-role={role} hidden>
     <!-- Top bar below 1000px: the menu, the brand, notifications and theme -->
     <header class="mobile-bar" data-page-content>
       <button
@@ -50,21 +49,21 @@ const showHighlight = Boolean(highlight && subtitle?.includes(highlight));
       >
         <Icon name="menu" />
       </button>
-      <a class="bar-brand" href={nav[0]!.href} aria-label="SecondServe home"><Logo size={20} /></a>
+      <a class="bar-brand" href={nav[0]!.href} aria-label="Hapag home"><Logo size={20} /></a>
       <a
         class="bar-btn"
         href={notificationsHref[role]}
-        aria-label={unread ? `Notifications, ${unread} unread` : 'Notifications'}
+        aria-label="Notifications"
       >
         <Icon name="bell" />
-        {unread > 0 && <span class="bar-dot" aria-hidden="true"></span>}
+        <span class="bar-dot" data-live-unread hidden></span>
       </a>
       <ThemeToggle />
     </header>
 
     <div class="nav-scrim" data-nav-close aria-hidden="true"></div>
 
-    <Sidebar role={role} username={username} nav={nav} current={current} />
+    <Sidebar role={role} username="Loading…" nav={nav} current={current} />
 
     <main class="main" id="main" tabindex="-1" data-page-content>
       <header class="page-head">
@@ -96,17 +95,25 @@ const showHighlight = Boolean(highlight && subtitle?.includes(highlight));
 
 <script>
   import { initNavDrawer } from '../scripts/nav-drawer';
+  import { initAccountUi } from '../scripts/account-ui';
   initNavDrawer();
+  void initAccountUi();
 </script>
 
 <style>
+  .auth-loading {
+    padding: 32px;
+    text-align: center;
+    color: var(--muted);
+  }
+  .app[hidden] { display: none; }
   .app {
     display: grid;
     grid-template-columns: var(--sidebar) minmax(0, 1fr);
     align-items: start;
     width: 100%;
     max-width: var(--app-max);
-    min-height: calc(100vh - var(--chrome-h));
+    min-height: 100vh;
     margin: 0 auto;
   }
 
@@ -153,7 +160,7 @@ const showHighlight = Boolean(highlight && subtitle?.includes(highlight));
   .rail {
     position: sticky;
     top: 0;
-    max-height: calc(100vh - var(--chrome-h));
+    max-height: 100vh;
     overflow-y: auto;
     padding: var(--sp-8) var(--pad) var(--sp-8) 0;
   }
@@ -231,6 +238,9 @@ const showHighlight = Boolean(highlight && subtitle?.includes(highlight));
       background: var(--lime);
     }
 
+    .bar-dot[hidden] { display:none; }
+    .bar-dot { width:auto; min-width:16px; height:16px; font-size:10px; line-height:16px; text-align:center; color:#17150f; padding:0 3px; }
+
     .nav-scrim {
       position: fixed;
       inset: 0;
@@ -251,13 +261,6 @@ const showHighlight = Boolean(highlight && subtitle?.includes(highlight));
       max-height: none;
       overflow: visible;
       padding: 0 var(--sp-6) var(--sp-16);
-    }
-  }
-
-  /* The narrowest phones keep the mark and drop the wordmark. */
-  @media (max-width: 379px) {
-    .bar-brand :global(.logo-word) {
-      display: none;
     }
   }
 
