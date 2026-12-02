@@ -33,12 +33,12 @@ import {
 } from './partner-data';
 
 const BASE_URL = (import.meta.env.PUBLIC_API_BASE_URL as string | undefined)?.replace(/\/+$/, '');
-const API_BASE = BASE_URL ? (BASE_URL.endsWith('/api') ? BASE_URL : `${BASE_URL}/api`) : undefined;
+export const API_BASE = BASE_URL ? (BASE_URL.endsWith('/api') ? BASE_URL : `${BASE_URL}/api`) : undefined;
 
 /** True when the client talks to a real server. */
 export const isLive = Boolean(BASE_URL);
 
-async function tokenHeaders(extra: Record<string, string> = {}): Promise<Record<string, string>> {
+export async function tokenHeaders(extra: Record<string, string> = {}): Promise<Record<string, string>> {
   const { data, error } = await supabase.auth.getSession();
   if (error || !data.session?.access_token) {
     throw { status: 401, message: 'Please sign in first.' } satisfies ApiError;
@@ -46,7 +46,7 @@ async function tokenHeaders(extra: Record<string, string> = {}): Promise<Record<
   return { ...extra, Authorization: `Bearer ${data.session.access_token}` };
 }
 
-async function request<T>(method: string, path: string, body?: unknown): Promise<T> {
+export async function request<T>(method: string, path: string, body?: unknown): Promise<T> {
   if (!API_BASE) {
     throw { status: 0, message: 'Backend API URL is missing.' } satisfies ApiError;
   }
@@ -56,12 +56,13 @@ async function request<T>(method: string, path: string, body?: unknown): Promise
     response = await fetch(`${API_BASE}${path}`, {
       method,
       headers,
+      signal: method === "GET" && path === "/me" ? AbortSignal.timeout(15_000) : undefined,
       body: body === undefined ? undefined : JSON.stringify(body),
     });
   } catch {
     throw { status: 0, message: 'Could not connect to the backend.' } satisfies ApiError;
   }
-    if (!response.ok) {
+  if (!response.ok) {
     let message = response.statusText || `HTTP ${response.status}`;
 
     try {
@@ -210,87 +211,26 @@ export const api = {
   },
 
   buyer: {
-    preferences: () =>
-      isLive
-        ? request<BuyerPreferences>("GET", "/me/preferences")
-        : offline<BuyerPreferences>({
-            favouriteCategories: ["bread", "pastries"],
-            minPrice: null,
-            maxPrice: "100",
-            deliveryOnly: false,
-          }),
-
-    savePreferences: (input: BuyerPreferences) =>
-      isLive
-        ? request<BuyerPreferences>("PUT", "/me/preferences", input)
-        : offline(input),
-
-    recommendations: async (): Promise<Listing[]> =>
-      isLive
-        ? (await request<BackendListing[]>('GET', '/me/recommendations')).map(listingFromBackend)
-        : offline(seed.listings.filter((listing) => listing.status === 'active').slice(0, 4)),
-
-    review: (input: ReviewInput) =>
-      isLive
-        ? request<Review>("POST", `/orders/${input.orderId}/review`, {
-            rating: input.rating,
-            comment: input.comment,
-          })
-        : offline({
-            id: `r-${Date.now()}`,
-            listingId: "",
-            shopName: "",
-            foodName: "",
-            author: seed.buyer.username,
-            date: "Today",
-            ...input,
-          } as Review),
+    preferences: () => request<BuyerPreferences>('GET','/me/preferences'),
+    savePreferences: (input: BuyerPreferences) => request<BuyerPreferences>('PUT','/me/preferences',input),
+    recommendations: async (): Promise<Listing[]> => (await request<BackendListing[]>('GET','/me/recommendations')).map(listingFromBackend),
+    review: (input: ReviewInput) => request<Review>('POST',`/orders/${encodeURIComponent(input.orderId)}/review`,{rating:input.rating,comment:input.comment}),
   },
-
   partner: {
-    // Render all pages of results, not just the backend's first 24 offers.
     surplus: async (): Promise<Listing[]> => {
-      if (!isLive) return offline(seed.surplusBoard);
-      const listings: Listing[] = [];
-      for (let offset = 0; ; offset += 100) {
-        const page = await request<{ items: BackendListing[]; total: number }>(
-          'GET', `/partners/surplus?limit=100&offset=${offset}`,
-        );
+      const listings: Listing[]=[];
+      for(let offset=0;;offset+=100){
+        const page=await request<{items:BackendListing[];total:number}>('GET',`/partners/surplus?limit=100&offset=${offset}`);
         listings.push(...page.items.map(listingFromBackend));
-        if (page.items.length === 0 || listings.length >= page.total) break;
+        if(!page.items.length || listings.length>=page.total) return listings;
       }
-      return listings;
     },
-
-    orders: async (): Promise<Order[]> =>
-      isLive
-        ? (await request<BackendOrder[]>('GET', '/partners/orders')).map(orderFromBackend)
-        : offline(seed.partnerOrders),
-
-    buy: async (listingId: string, input: PartnerOrderInput): Promise<Order> =>
-      isLive
-        ? orderFromBackend(await request<BackendOrder>('POST', `/partners/surplus/${encodeURIComponent(listingId)}/buy`, input))
-        : offline(partnerOrderFromSeed(listingId, input, 'partner-purchase')),
-
-    claim: async (listingId: string, input: PartnerOrderInput): Promise<Order> =>
-      isLive
-        ? orderFromBackend(await request<BackendOrder>('POST', `/partners/surplus/${encodeURIComponent(listingId)}/claim`, input))
-        : offline(partnerOrderFromSeed(listingId, input, 'donation')),
-
-    markDistributed: async (orderId: string): Promise<Order> =>
-      isLive
-        ? orderFromBackend(await request<BackendOrder>('POST', `/partners/orders/${encodeURIComponent(orderId)}/distributed`))
-        : offline({ ...find(seed.partnerOrders, orderId), distributionStatus: 'distributed' } as Order),
-
-    profile: async (): Promise<PartnerProfile> =>
-      isLive
-        ? partnerProfileFromUser(await request<BackendUser>('GET', '/me'))
-        : offline(seed.partnerProfile),
-
-    updateProfile: async (input: Partial<Omit<PartnerProfile, 'verifiedAt' | 'accreditationUrl'>> & { accreditationUrl?: string | null }): Promise<PartnerProfile> =>
-      isLive
-        ? partnerProfileFromUser(await request<BackendUser>('PATCH', '/me', { partner: input }))
-        : offline({ ...seed.partnerProfile, ...input, accreditationUrl: input.accreditationUrl ?? undefined }),
+    orders: async (): Promise<Order[]> => (await request<BackendOrder[]>('GET','/partners/orders')).map(orderFromBackend),
+    buy: async (listingId:string,input:PartnerOrderInput): Promise<Order> => orderFromBackend(await request<BackendOrder>('POST',`/partners/surplus/${encodeURIComponent(listingId)}/buy`,input)),
+    claim: async (listingId:string,input:PartnerOrderInput): Promise<Order> => orderFromBackend(await request<BackendOrder>('POST',`/partners/surplus/${encodeURIComponent(listingId)}/claim`,input)),
+    markDistributed: async (orderId:string): Promise<Order> => orderFromBackend(await request<BackendOrder>('POST',`/partners/orders/${encodeURIComponent(orderId)}/distributed`)),
+    profile: async (): Promise<PartnerProfile> => partnerProfileFromUser(await request<BackendUser>('GET','/me')),
+    updateProfile: async (input: Partial<Omit<PartnerProfile,'verifiedAt'|'accreditationUrl'>> & {accreditationUrl?:string|null}): Promise<PartnerProfile> => partnerProfileFromUser(await request<BackendUser>('PATCH','/me',{partner:input})),
   },
 
   admin: {
@@ -354,37 +294,6 @@ export const api = {
   },
 };
 
-/** What the seed fallback answers when a partner buys or claims surplus. */
-function partnerOrderFromSeed(
-  listingId: string,
-  input: PartnerOrderInput,
-  orderType: "partner-purchase" | "donation",
-): Order {
-  const listing = find(seed.surplusBoard, listingId);
-  const delivery = input.fulfillmentType === "delivery";
-  const deliveryFee = delivery ? (listing.deliveryFee ?? 0) : undefined;
-  return {
-    id: `o-${Date.now()}`,
-    listingId,
-    buyerUsername: seed.partner.username,
-    foodName: listing.name,
-    art: listing.art,
-    shopName: listing.shopName,
-    quantity: input.quantity,
-    total: orderType === "donation" ? 0 : listing.discountedPrice * input.quantity,
-    pickupLocation: listing.pickupLocation,
-    expiryLabel: listing.expiryLabel,
-    expiringSoon: false,
-    status: "reserved",
-    orderType,
-    fulfillmentType: input.fulfillmentType,
-    deliveryAddress: delivery ? input.deliveryAddress : undefined,
-    deliveryFee,
-    deliveryStatus: delivery ? "pending" : undefined,
-    distributionStatus: "pending",
-  };
-}
-
 /** A readable message for a failed call, for notices and announcements. */
 export function errorMessage(error: unknown): string {
   const apiError = error as Partial<ApiError>;
@@ -395,9 +304,11 @@ export function errorMessage(error: unknown): string {
     case 401:
       return "Your session has ended. Sign in again to continue.";
     case 403:
-      return "Your account cannot do this. Ask an administrator if you think it should.";
+      return apiError.message === "profile_missing" ? "Your account profile is missing. Sign in again to finish setup." : apiError.message ?? "Your account cannot do this. Ask an administrator if you think it should.";
     case 404:
       return "This item no longer exists. Refresh the page to see the latest list.";
+    case 429:
+      return "Too many requests. Please try again later.";
     case 409:
       return (
         apiError.message ??
@@ -405,7 +316,7 @@ export function errorMessage(error: unknown): string {
       );
     default:
       if (apiError?.status && apiError.status >= 500) {
-        return "The server had a problem and nothing was saved. Wait a moment, then try again.";
+        return "The server encountered a problem. Refresh and check the result before retrying.";
       }
       return (
         apiError?.message ??

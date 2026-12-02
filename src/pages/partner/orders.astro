@@ -12,6 +12,16 @@ import AppLayout from '../../layouts/AppLayout.astro';
   subtitle="Loading your orders..."
   
 >
+  <div class="toolbar">
+    <label for="partner-order-filter">Show orders</label>
+    <select class="input" id="partner-order-filter" data-partner-order-filter>
+      <option value="all">All orders</option>
+      <option value="pending">Awaiting receipt</option>
+      <option value="received">Received / claimed items</option>
+      <option value="distributed">Distribution history</option>
+      <option value="cancelled">Cancelled</option>
+    </select>
+  </div>
   <div class="table-wrap">
     <table class="table">
       <thead>

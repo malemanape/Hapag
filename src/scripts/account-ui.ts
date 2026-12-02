@@ -5,18 +5,32 @@ import type { BackendUser } from '../api/partner-data';
 import type { Role } from '../data/types';
 
 let accountPromise: Promise<BackendUser> | undefined;
-
-export function currentAccount(): Promise<BackendUser> {
+let accountUserId: string | undefined;
+let displayedUserId: string | undefined;
+let sessionRevision = 0;
+let leaving = false;
+function clearCache() {
+  accountPromise = undefined; accountUserId = undefined; sessionRevision++;
+  try { sessionStorage.removeItem('hapag-verified-account'); sessionStorage.removeItem('hapag-idle'); } catch { /* storage unavailable */ }
+}
+export async function currentAccount(): Promise<BackendUser> {
+  const { data } = await supabase.auth.getSession();
+  const id = data.session?.user.id;
+  if (!id) throw { status:401, message:'Please sign in first.' };
+  if (accountUserId !== id) { accountPromise=undefined; accountUserId=id; }
+  const revision = sessionRevision;
   accountPromise ??= api.account.me().catch((error: unknown) => {
-    accountPromise = undefined;
+    if (accountUserId === id) accountPromise = undefined;
     throw error;
   });
-  return accountPromise;
+  const user = await accountPromise;
+  if (user.id !== id || revision !== sessionRevision || leaving) throw { status:401, message:'Your session changed. Sign in again.' };
+  return user;
 }
-
 export async function signOut(): Promise<void> {
-  accountPromise = undefined;
-  await supabase.auth.signOut();
+  leaving = true; clearCache();
+  document.querySelector<HTMLElement>('[data-required-role]')?.setAttribute('hidden','');
+  await supabase.auth.signOut({scope:'local'});
   window.location.assign('/login');
 }
 
@@ -30,7 +44,9 @@ export async function requireRole(role: Role): Promise<BackendUser> {
     throw { status: 403, message: 'Your account needs administrator approval before you can use this page.' };
   }
   if (user.role !== role) {
-    window.location.replace(homeFor[user.role]);
+    leaving = true; clearCache();
+    document.querySelector<HTMLElement>('[data-required-role]')?.setAttribute('hidden','');
+    window.location.replace(homeFor[user.role] ?? '/login');
     throw { status: 403, message: 'Redirecting to your account dashboard.' };
   }
   return user;
@@ -48,6 +64,7 @@ export function setAccountName(name: string): void {
 export async function initAccountUi(): Promise<void> {
   const app = document.querySelector<HTMLElement>('[data-required-role]');
   if (!app) return;
+  window.addEventListener('pageshow', event => { if (event.persisted) window.location.reload(); });
   const required = app.dataset.requiredRole as Role;
   const loading = document.querySelector<HTMLElement>('[data-auth-loading]');
   const logout = document.querySelectorAll<HTMLAnchorElement>('.sidebar a.logout');
@@ -57,11 +74,44 @@ export async function initAccountUi(): Promise<void> {
   }));
 
   try {
+    const { data } = await supabase.auth.getSession();
+    const session = data.session;
+    if (!session) throw { status: 401, message: 'Please sign in first.' };
+    displayedUserId = session.user.id;
+    // Supabase shares sessions across same-origin tabs. Never leave the old role
+    // visible after a sign-out or a different user signs in elsewhere.
+    supabase.auth.onAuthStateChange((_event, next) => {
+      if (leaving || next?.user.id === displayedUserId) return;
+      leaving = true; clearCache(); app.hidden = true;
+      if (loading) { loading.hidden = false; loading.textContent='Your session changed. Redirecting…'; }
+      window.setTimeout(() => window.location.replace('/login'), 0);
+    });
+    // A short-lived, same-user UI cache avoids a full-screen flash. All API
+    // calls and the background account check still enforce server permissions.
+    try {
+      const cached = JSON.parse(sessionStorage.getItem('hapag-verified-account') ?? 'null');
+      if (cached?.id === session.user.id && cached.role === required &&
+          Date.now() - cached.at < 60_000) {
+        setAccountName(cached.username);
+        app.hidden = false;
+        if (loading) loading.hidden = true;
+      }
+    } catch { /* storage unavailable */ }
     const account = await requireRole(required);
+    if (leaving || account.id !== displayedUserId) return;
+    try { sessionStorage.setItem('hapag-verified-account', JSON.stringify({
+      id: account.id, role: account.role, username: account.username, at: Date.now(),
+    })); } catch { /* storage unavailable */ }
+    startIdleWarning(account.id);
+    void updateNotificationBadge();
     setAccountName(account.username);
     app.hidden = false;
     if (loading) loading.hidden = true;
   } catch (error) {
+    if(leaving) return;
+    app.hidden = true;
+    try { sessionStorage.removeItem('hapag-verified-account'); } catch { /* storage unavailable */ }
+    if (loading) loading.hidden = false;
     const code = (error as { status?: number })?.status;
     if (code === 401) {
       window.location.replace('/login');
@@ -78,4 +128,52 @@ export async function initAccountUi(): Promise<void> {
       }
     }
   }
+}
+
+
+function startIdleWarning(userId: string): void {
+  const key = `hapag-idle:${userId}`;
+  let stored: string[] | undefined;
+  try { stored = localStorage.getItem(key)?.split(':'); } catch { /* storage unavailable */ }
+  let last = stored?.[0] === userId ? Number(stored[1]) : Date.now();
+  if (!Number.isFinite(last)) last = Date.now();
+  const remember = () => { try { localStorage.setItem(key, `${userId}:${last}`); } catch { /* storage unavailable */ } };
+  remember();
+  const dialog = document.createElement('dialog');
+  dialog.className = 'panel';
+  dialog.style.cssText = 'max-width: min(440px, 90vw); padding: 24px; margin: auto; color: var(--text); background: var(--s2); border: 1px solid var(--muted); border-radius: 16px;';
+  const title = document.createElement('h2'); title.textContent = 'Still there?';
+  const message = document.createElement('p'); message.textContent = 'You have been inactive for 25 minutes. You will be signed out after 30 minutes of inactivity.';
+  const stay = document.createElement('button'); stay.type = 'button'; stay.className = 'btn btn-primary'; stay.textContent = 'Stay signed in';
+  const leave = document.createElement('button'); leave.type = 'button'; leave.className = 'btn'; leave.textContent = 'Sign out';
+  title.id = 'idle-dialog-title'; dialog.setAttribute('aria-labelledby', title.id);
+  dialog.append(title, message, stay, leave); document.body.append(dialog);
+  const reset = () => { last = Date.now(); remember(); };
+  stay.onclick = () => { reset(); dialog.close(); };
+  leave.onclick = () => void signOut();
+  dialog.addEventListener('cancel', e => e.preventDefault());
+  let signingOut = false;
+  const check = () => {
+    if (signingOut || leaving) return;
+    try { const shared=localStorage.getItem(key)?.split(':'); if(shared?.[0] === userId && Number.isFinite(Number(shared[1]))) last=Math.max(last,Number(shared[1])); } catch { /* storage unavailable */ }
+    const idle = Date.now() - last;
+    if (idle >= 30 * 60_000) { signingOut = true; void signOut(); return; }
+    if (idle >= 25 * 60_000 && !dialog.open) dialog.showModal();
+    else if (idle < 25 * 60_000 && dialog.open) dialog.close();
+  };
+  const activity = () => { check(); if (!dialog.open && Date.now() - last < 30 * 60_000) reset(); };
+  document.addEventListener('pointerdown', activity);
+  document.addEventListener('keydown', activity);
+  document.addEventListener('visibilitychange', check);
+  window.setInterval(check, 1000); check();
+}
+
+async function updateNotificationBadge() {
+  try {
+    const { request } = await import('../api/client');
+    const notifications = await request<{readAt:string|null}[]>('GET','/notifications');
+    if(leaving) return;
+    const count = notifications.filter(x=>!x.readAt).length;
+    document.querySelectorAll<HTMLElement>('[data-live-unread]').forEach(node=>{node.hidden=!count; node.textContent=String(count); node.setAttribute('aria-label',`${count} unread`);});
+  } catch { /* no fabricated count when API is unavailable */ }
 }

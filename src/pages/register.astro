@@ -1,6 +1,7 @@
 
 ---
 import AuthLayout from '../layouts/AuthLayout.astro';
+import PasswordField from '../components/PasswordField.astro';
 import Tip from '../components/Tip.astro';
 import { organizationTypeLabel } from '../data/types';
 import type { OrganizationType } from '../data/types';
@@ -14,6 +15,7 @@ const organizationTypes = Object.entries(
   title="Create Account"
   headline="Save a seat at the table."
   accent="at the table."
+  alignTop={true}
   lede="Create a seller account to list surplus, a buyer account to find it, or a partner account for your organization."
 >
   <p class="note" slot="hero-extra">
@@ -74,8 +76,8 @@ const organizationTypes = Object.entries(
         name="phone"
         type="tel"
         autocomplete="tel"
-        minlength="7"
         maxlength="30"
+        inputmode="tel"
         placeholder="09XXXXXXXXX"
         data-seller-required
       />
@@ -86,16 +88,7 @@ const organizationTypes = Object.entries(
 
     <div class="field">
       <label class="field-label" for="new-password">Password</label>
-      <input
-        class="input"
-        id="new-password"
-        name="password"
-        type="password"
-        autocomplete="new-password"
-        required
-        minlength="8"
-        aria-describedby="password-rule"
-      />
+      <PasswordField id="new-password" name="password" placeholder="Create a password" minlength={8} describedBy="password-rule" />
       <p class="hint field-hint" id="password-rule">
         At least 8 characters.
       </p>
@@ -105,15 +98,7 @@ const organizationTypes = Object.entries(
       <label class="field-label" for="confirm-password">
         Confirm password
       </label>
-      <input
-        class="input"
-        id="confirm-password"
-        name="confirmPassword"
-        type="password"
-        autocomplete="new-password"
-        required
-        minlength="8"
-      />
+      <PasswordField id="confirm-password" name="confirmPassword" placeholder="Confirm your password" minlength={8} />
     </div>
 
     <div class="field">
@@ -185,6 +170,7 @@ const organizationTypes = Object.entries(
           class="input"
           id="shop"
           name="businessName"
+          placeholder="Enter your business name"
           required
           minlength="2"
           maxlength="120"
@@ -195,15 +181,10 @@ const organizationTypes = Object.entries(
         <label class="field-label" for="business-type">
           Business type
         </label>
-        <input
-          class="input"
-          id="business-type"
-          name="businessType"
-          placeholder="Restaurant, carinderia, bakery, grocery, etc."
-          required
-          minlength="2"
-          maxlength="50"
-        />
+        <select class="input" id="business-type" name="businessType" required>
+          <option value="" disabled selected>Choose a business type</option>
+          {['Bakery','Restaurant','Carinderia','Cafe','Grocery','Convenience store','Food stall','Other'].map(type => <option value={type.toLowerCase()}>{type}</option>)}
+        </select>
       </div>
 
       <div class="field">
@@ -214,6 +195,7 @@ const organizationTypes = Object.entries(
           class="input"
           id="business-address"
           name="businessAddress"
+          placeholder="Enter the business address"
           autocomplete="street-address"
           required
           minlength="5"
@@ -241,6 +223,7 @@ const organizationTypes = Object.entries(
           class="input"
           id="org-name"
           name="organizationName"
+          placeholder="Enter your organization name"
           minlength="2"
           maxlength="160"
         />
@@ -254,7 +237,9 @@ const organizationTypes = Object.entries(
           class="input"
           id="org-type"
           name="organizationType"
+          required
         >
+          <option value="" disabled selected>Choose an organization type</option>
           {
             organizationTypes.map(([value, label]) => (
               <option value={value}>{label}</option>
@@ -271,6 +256,7 @@ const organizationTypes = Object.entries(
           class="input"
           id="org-contact"
           name="contactPerson"
+          placeholder="Enter the contact person’s name"
           autocomplete="name"
           minlength="2"
           maxlength="120"
@@ -285,13 +271,14 @@ const organizationTypes = Object.entries(
           class="input"
           id="org-address"
           name="address"
+          placeholder="Enter the organization address"
           minlength="5"
           maxlength="255"
         />
       </div>
     </fieldset>
 
-    <p class="notice notice-info" data-approval-notice>
+    <p class="notice approval-notice" data-approval-notice>
       <span>
         <strong>Pending approval.</strong>
         Seller and Partner accounts need administrator approval.
@@ -322,6 +309,7 @@ const organizationTypes = Object.entries(
 <script>
   import { supabase } from '../api/supabase';
   import { liveValidate, validate } from '../scripts/validate';
+  import { authMessage, finishAccount, endLocalSession } from '../scripts/auth-flow';
 
   type SignupRole = 'buyer' | 'seller' | 'partner';
 
@@ -347,7 +335,21 @@ const organizationTypes = Object.entries(
   const form = document.querySelector<HTMLFormElement>('.register');
 
   if (form) {
-    liveValidate(form);
+    const passwordField = form.querySelector<HTMLInputElement>('#new-password')!;
+    const confirmField = form.querySelector<HTMLInputElement>('#confirm-password')!;
+    const extra = (field: HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement): string | null => {
+      const v = field.value.trim();
+      if (field.required && !v) return 'This field is required.';
+      if (!v) return null;
+      if (['full-name','org-contact'].includes(field.id) && !/^[\p{L}\p{M}][\p{L}\p{M} .’'\-]*$/u.test(v)) return 'Enter a name using letters, spaces, or common name punctuation.';
+      if (field.id === 'new-username' && !/^[A-Za-z0-9_.]{3,50}$/.test(v)) return 'Use 3–50 letters, numbers, periods or underscores.';
+      if (field.id === 'phone' && !/^(?:09\d{9}|\+639\d{9}|\+[1-9]\d{7,14})$/.test(v.replace(/[ ()-]/g,''))) return 'Enter a valid mobile number (09XXXXXXXXX or international +country code).';
+      if (field.id === 'email' && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)) return 'Enter a valid email address.';
+      if (field === confirmField && field.value !== passwordField.value) return 'Passwords do not match.';
+      return null;
+    };
+    liveValidate(form, extra);
+    passwordField.addEventListener('input', () => { if(confirmField.value) confirmField.dispatchEvent(new Event('input',{bubbles:true})); });
 
     const sellerField = form.querySelector<HTMLElement>(
       '[data-seller-field]'
@@ -404,15 +406,15 @@ const organizationTypes = Object.entries(
       if (partnerField) partnerField.hidden = !isPartner;
 
       sellerField
-        ?.querySelectorAll<HTMLInputElement>('input')
+        ?.querySelectorAll<HTMLInputElement | HTMLSelectElement>('input,select')
         .forEach((field) => {
-          field.required = isSeller;
+          field.required = isSeller; field.disabled = !isSeller;
         });
 
       partnerField
-        ?.querySelectorAll<HTMLInputElement>('input')
+        ?.querySelectorAll<HTMLInputElement | HTMLSelectElement>('input,select')
         .forEach((field) => {
-          field.required = isPartner;
+          field.required = isPartner; field.disabled = !isPartner;
         });
 
       const phone = form.querySelector<HTMLInputElement>('#phone');
@@ -453,46 +455,10 @@ const organizationTypes = Object.entries(
 
     if (initial) choose(initial);
 
-    // Backend profile endpoint.
-    async function createBackendProfile(
-      token: string,
-      profile: SignupProfile
-    ) {
-      const rawBase = import.meta.env.PUBLIC_API_BASE_URL
-        ?.replace(/\/+$/, '');
-
-      if (!rawBase) {
-        throw new Error('Backend API URL is not configured.');
-      }
-
-      const apiBase = rawBase.endsWith('/api')
-        ? rawBase
-        : `${rawBase}/api`;
-
-      const response = await fetch(`${apiBase}/me/profile`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${token}`,
-        },
-        body: JSON.stringify(profile),
-      });
-
-      if (!response.ok) {
-        const result = await response.json().catch(() => null);
-
-        throw new Error(
-          typeof result?.detail === 'string'
-            ? result.detail
-            : `Profile setup failed (${response.status}).`
-        );
-      }
-    }
-
     form.addEventListener('submit', async (event) => {
       event.preventDefault();
 
-      if (!validate(form)) return;
+      if (submit.disabled || !validate(form, { extra })) return;
 
       const password = (
         form.querySelector<HTMLInputElement>('#new-password')!
@@ -515,7 +481,7 @@ const organizationTypes = Object.entries(
         role,
         username: value('#new-username'),
         fullName: value('#full-name'),
-        phone: value('#phone') || null,
+        phone: value('#phone').replace(/[ ()-]/g,'') || null,
       };
 
       if (role === 'seller') {
@@ -523,7 +489,7 @@ const organizationTypes = Object.entries(
           businessName: value('#shop'),
           businessType: value('#business-type'),
           businessAddress: value('#business-address'),
-          contactPhone: value('#phone'),
+          contactPhone: value('#phone').replace(/[ ()-]/g,''),
         };
       }
 
@@ -537,6 +503,7 @@ const organizationTypes = Object.entries(
       }
 
       submit.disabled = true;
+      submit.setAttribute('aria-busy','true'); submit.textContent='Creating account…';
       status.hidden = false;
       status.dataset.state = 'info';
       status.textContent = 'Creating your account...';
@@ -548,7 +515,7 @@ const organizationTypes = Object.entries(
           email: value('#email'),
           password,
           options: {
-            emailRedirectTo: `${window.location.origin}/login`,
+            emailRedirectTo: new URL('/confirm-email', location.origin).href,
             data: {
               secondserveProfile: profile,
             },
@@ -566,37 +533,26 @@ const organizationTypes = Object.entries(
         // If email confirmation is disabled, a session may
         // already exist, so we can create the profile now.
         if (data.session) {
-          await createBackendProfile(
-            data.session.access_token,
-            profile
-          );
-
-          status.dataset.state = 'success';
-          status.textContent =
-            role === 'buyer'
-              ? 'Account created! You can now sign in.'
-              : 'Account created! Please wait for admin approval.';
+          const account = await finishAccount(data.session.access_token, profile);
+          await endLocalSession();
+          form.reset();
+          form.querySelectorAll<HTMLInputElement | HTMLSelectElement | HTMLButtonElement>('input,select,button[type="submit"],button[data-role]').forEach(x=>x.disabled=true);
+          status.dataset.state='success';
+          status.textContent = account.status === 'pending' ? 'Account created! Please wait for administrator approval. You can return to login.' : 'Account created! You can now sign in.';
         } else {
-          // Supabase requires email verification first.
-          // We saved profile details in auth user metadata.
-          // Login will finish profile creation next.
-          status.dataset.state = 'success';
-          status.textContent =
-            'Check your email for a confirmation link. After verifying, sign in to finish your account setup.';
+          location.assign('/check-email');
         }
       } catch (error) {
         status.dataset.state = 'error';
 
-        const message =
-          error instanceof Error
-            ? error.message
-            : 'Registration failed.';
+        const message = authMessage(error);
+        if(authCreated) await endLocalSession().catch(()=>{});
 
         status.textContent = authCreated
           ? `Your Supabase account was created, but your profile is not finished: ${message}`
           : message;
       } finally {
-        submit.disabled = false;
+        submit.disabled = status.dataset.state === 'success'; submit.removeAttribute('aria-busy'); submit.textContent='Create account';
       }
     });
   }
@@ -622,11 +578,13 @@ const organizationTypes = Object.entries(
     display: grid;
     gap: 16px;
     border: 0;
-    margin: 0;
+    margin: 18px 0 0;
     padding: 0;
     min-width: 0;
   }
 
+  .role-fields .field + .field { margin-top:0; }
+  .approval-notice { background:var(--warn-bg); color:var(--warn); }
   .role-fields[hidden] {
     display: none;
   }
@@ -651,7 +609,8 @@ const organizationTypes = Object.entries(
   }
 
   .form-status[data-state="success"] {
-    color: var(--text);
+    color: var(--ok);
+    background:var(--ok-bg); padding:12px; border-radius:12px;
     font-weight: 600;
   }
 </style>

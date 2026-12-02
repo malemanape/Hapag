@@ -1,0 +1,40 @@
+---
+import AuthLayout from '../layouts/AuthLayout.astro';
+---
+<AuthLayout title="Confirm email" headline="Welcome to the table." lede="Confirm your email and finish setting up your Hapag account.">
+  <section class="auth-result">
+    <h2 data-heading>Email confirmation</h2>
+    <p data-status role="status" aria-live="polite">Checking your confirmation link…</p>
+    <a class="btn btn-primary btn-block" href="/login" data-back hidden>Go to sign in</a>
+    <a class="auth-link" href="/register" data-retry hidden>Return to registration</a>
+  </section>
+</AuthLayout>
+<script>
+  import { linkSession, finishAccount, endLocalSession, authMessage } from '../scripts/auth-flow';
+  const heading = document.querySelector<HTMLElement>('[data-heading]')!;
+  const status = document.querySelector<HTMLElement>('[data-status]')!;
+  const back = document.querySelector<HTMLElement>('[data-back]')!;
+  const retry = document.querySelector<HTMLElement>('[data-retry]')!;
+  async function confirm() {
+    let verified = false;
+    try {
+      const session = await linkSession('signup');
+      if (!session) throw new Error('This confirmation link is invalid, expired, or already used. Try signing in or request a fresh confirmation email.');
+      verified = true;
+      status.textContent = 'Email verified. Finishing account setup…';
+      const account = await finishAccount(session.access_token, session.user.user_metadata?.secondserveProfile, text => status.textContent = text);
+      if (account.id !== session.user.id) throw new Error('Account session mismatch.');
+      heading.textContent = 'Email verified successfully!';
+      status.textContent = account.status === 'active' ? 'Your account is ready. Sign in to start using Hapag.' : account.status === 'pending' ? 'Your email is verified and your account is waiting for administrator approval. You can sign in to check your approval status.' : 'Your email is verified. Your account is not currently active. Contact the Hapag team for assistance.';
+      status.dataset.state = 'success';
+    } catch(error) {
+      heading.textContent = verified ? 'Email verified — setup incomplete' : 'Confirmation unsuccessful';
+      status.textContent = authMessage(error); status.dataset.state = 'error'; retry.hidden = verified;
+    } finally {
+      if (verified) await endLocalSession().catch(()=>{});
+      back.hidden = false;
+    }
+  }
+  void confirm();
+</script>
+<style>.auth-result{display:grid;gap:18px}.auth-link{text-align:center;text-decoration:underline;color:var(--brick-text)}[data-state="error"]{color:var(--brick-text)}[data-state="success"]{color:var(--ok)}</style>

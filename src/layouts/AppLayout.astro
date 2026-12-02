@@ -4,8 +4,7 @@ import Sidebar from '../components/Sidebar.astro';
 import Logo from '../components/Logo.astro';
 import Icon from '../components/Icon.astro';
 import ThemeToggle from '../components/ThemeToggle.astro';
-import { navFor, notificationsFor, notificationsHref, roleLabel } from '../data/nav';
-import { unreadCount } from '../data/store';
+import { navFor, notificationsHref, roleLabel } from '../data/nav';
 import type { Role } from '../data/types';
 
 interface Props {
@@ -23,12 +22,11 @@ interface Props {
   activeHref?: string;
 }
 
-const { role, username, section, heading, subtitle, highlight, activeHref } = Astro.props;
+const { role, section, heading, subtitle, highlight, activeHref } = Astro.props;
 const nav = navFor(role);
 const current = activeHref ?? (Astro.url.pathname.replace(/\/$/, '') || '/');
 const hasRail = Astro.slots.has('rail');
 const hasActions = Astro.slots.has('actions');
-const unread = unreadCount(notificationsFor[role]);
 
 // Only highlight words that are really in the subtitle; otherwise show it plain.
 const [before, after] =
@@ -55,17 +53,17 @@ const showHighlight = Boolean(highlight && subtitle?.includes(highlight));
       <a
         class="bar-btn"
         href={notificationsHref[role]}
-        aria-label={unread ? `Notifications, ${unread} unread` : 'Notifications'}
+        aria-label="Notifications"
       >
         <Icon name="bell" />
-        {unread > 0 && <span class="bar-dot" aria-hidden="true"></span>}
+        <span class="bar-dot" data-live-unread hidden></span>
       </a>
       <ThemeToggle />
     </header>
 
     <div class="nav-scrim" data-nav-close aria-hidden="true"></div>
 
-    <Sidebar role={role} username={username} nav={nav} current={current} />
+    <Sidebar role={role} username="Loading…" nav={nav} current={current} />
 
     <main class="main" id="main" tabindex="-1" data-page-content>
       <header class="page-head">
@@ -239,6 +237,9 @@ const showHighlight = Boolean(highlight && subtitle?.includes(highlight));
       border-radius: 50%;
       background: var(--lime);
     }
+
+    .bar-dot[hidden] { display:none; }
+    .bar-dot { width:auto; min-width:16px; height:16px; font-size:10px; line-height:16px; text-align:center; color:#17150f; padding:0 3px; }
 
     .nav-scrim {
       position: fixed;

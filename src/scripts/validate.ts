@@ -49,6 +49,8 @@ function messageFor(field: HTMLInputElement | HTMLTextAreaElement | HTMLSelectEl
     const message = rule(field);
     if (message) return field.dataset.error && field.validity.valueMissing ? field.dataset.error : message;
   }
+  if (field.validity.customError) return field.validationMessage;
+  if (field.validity.tooLong) return `${label(field)} is too long.`;
   return null;
 }
 
@@ -60,7 +62,7 @@ function errorNode(field: HTMLElement): HTMLElement {
     node.id = id;
     node.className = 'field-error';
     node.hidden = true;
-    field.insertAdjacentElement('afterend', node);
+    (field.closest('.password-wrap') ?? field).insertAdjacentElement('afterend', node);
     const described = field.getAttribute('aria-describedby');
     field.setAttribute('aria-describedby', described ? `${id} ${described}` : id);
   }
@@ -85,7 +87,7 @@ export interface ValidateOptions {
 export function validate(form: HTMLFormElement, options: ValidateOptions = {}): boolean {
   const scope = options.within ?? form;
   const fields = Array.from(scope.querySelectorAll<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>('input, textarea, select'))
-    .filter((field) => field.id && field.type !== 'hidden' && !field.closest('[hidden]'));
+    .filter((field) => field.id && field.type !== 'hidden' && !field.closest('[hidden]') && !field.disabled);
 
   let first: HTMLElement | null = null;
   fields.forEach((field) => {
@@ -103,7 +105,7 @@ export function liveValidate(form: HTMLFormElement, extra?: Check): void {
   form.noValidate = true;
   form.addEventListener('input', (event) => {
     const field = event.target as HTMLInputElement;
-    if (!field.id || field.getAttribute('aria-invalid') !== 'true') return;
+    if (!field.id || !field.matches('input,textarea,select') || field.disabled) return;
     show(field, messageFor(field, extra));
   });
 }

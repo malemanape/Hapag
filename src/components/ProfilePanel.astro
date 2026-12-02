@@ -1,7 +1,8 @@
 ---
 import type { SignupRole } from '../data/types';
+import PasswordField from './PasswordField.astro';
 interface Props { username: string; role: SignupRole; }
-const { username, role } = Astro.props;
+const { role } = Astro.props;
 const accountLabel: Record<SignupRole, string> = {
   buyer: 'Buyer account', seller: 'Seller account', partner: 'Partner account',
 };
@@ -14,8 +15,8 @@ const note: Record<SignupRole, string> = {
 
 <div class="profile">
   <aside class="identity panel">
-    <span class="avatar avatar-lg" aria-hidden="true">{username.charAt(0).toUpperCase()}</span>
-    <p class="username">{username}</p>
+    <span class="avatar avatar-lg" aria-hidden="true">…</span>
+    <p class="username">Loading…</p>
     <p class="pill pill-neutral">{accountLabel[role]}</p>
     <p class="hint note">{note[role]}</p>
     <a class="btn btn-danger btn-block logout" href="/login" data-signout>Log out of Hapag</a>
@@ -25,7 +26,7 @@ const note: Record<SignupRole, string> = {
     <div class="block panel">
       <div class="field">
         <label class="field-label" for="username-field">Username</label>
-        <input class="input" id="username-field" value={username} autocomplete="username" readonly />
+        <input class="input" id="username-field" value="" placeholder="Loading…" autocomplete="username" readonly />
         <p class="hint field-hint">Username changes are not supported by the current backend.</p>
       </div>
     </div>
@@ -33,16 +34,16 @@ const note: Record<SignupRole, string> = {
     <form class="block panel" method="post" data-password-form>
       <div class="field">
         <label class="field-label" for="current-password">Current password</label>
-        <input class="input" id="current-password" name="currentPassword" type="password" autocomplete="current-password" required />
+        <PasswordField id="current-password" name="currentPassword" autocomplete="current-password" placeholder="Enter current password" />
       </div>
       <div class="field-row">
         <div class="field">
           <label class="field-label" for="new-password">New password</label>
-          <input class="input" id="new-password" name="newPassword" type="password" autocomplete="new-password" minlength="8" required />
+          <PasswordField id="new-password" name="newPassword" minlength={8} placeholder="Enter new password" />
         </div>
         <div class="field">
           <label class="field-label" for="confirm-password">Confirm new password</label>
-          <input class="input" id="confirm-password" name="confirmPassword" type="password" autocomplete="new-password" minlength="8" required />
+          <PasswordField id="confirm-password" name="confirmPassword" minlength={8} placeholder="Confirm new password" />
         </div>
       </div>
       <div class="form-foot">
@@ -56,6 +57,8 @@ const note: Record<SignupRole, string> = {
 <script>
   import { supabase } from '../api/supabase';
   import { signOut } from '../scripts/account-ui';
+  import { authMessage } from '../scripts/auth-flow';
+  import { liveValidate, validate } from '../scripts/validate';
   const logout = document.querySelector<HTMLAnchorElement>('[data-signout]');
   logout?.addEventListener('click', (event) => {
     event.preventDefault();
@@ -63,32 +66,38 @@ const note: Record<SignupRole, string> = {
   });
   const form = document.querySelector<HTMLFormElement>('[data-password-form]');
   const status = form?.querySelector<HTMLElement>('[data-password-status]');
+  const extra = (field: HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement) => field.id === 'confirm-password' && field.value && field.value !== form?.querySelector<HTMLInputElement>('#new-password')?.value ? 'Passwords do not match.' : null;
+  if(form) liveValidate(form, extra);
+  form?.querySelector('#new-password')?.addEventListener('input',()=>{const confirmation=form.querySelector<HTMLInputElement>('#confirm-password'); if(confirmation?.value) confirmation.dispatchEvent(new Event('input',{bubbles:true}));});
   form?.addEventListener('submit', async (event) => {
     event.preventDefault();
-    if (!form.reportValidity()) return;
+    if (!validate(form,{extra})) return;
     const current = form.querySelector<HTMLInputElement>('#current-password')?.value ?? '';
     const next = form.querySelector<HTMLInputElement>('#new-password')?.value ?? '';
     const confirm = form.querySelector<HTMLInputElement>('#confirm-password')?.value ?? '';
     if (!status) return;
-    status.hidden = false;
+    status.hidden = false; status.dataset.state='error';
     if (next !== confirm) { status.textContent = 'Passwords do not match.'; return; }
     if (next === current) { status.textContent = 'Choose a different password.'; return; }
     const button = form.querySelector<HTMLButtonElement>('button[type="submit"]');
-    if (button) button.disabled = true;
+    if (button?.disabled) return;
+    if (button) { button.disabled = true; button.setAttribute('aria-busy','true'); button.textContent='Updating password…'; }
+    status.dataset.state='info';
     status.textContent = 'Updating password...';
     try {
       const { data } = await supabase.auth.getUser();
       if (!data.user?.email) throw new Error('Could not determine your signed-in email.');
       const verified = await supabase.auth.signInWithPassword({ email: data.user.email, password: current });
       if (verified.error) throw new Error('Current password is incorrect.');
+      if(verified.data.user?.id !== data.user.id) throw new Error('Your session changed. Sign in again.');
       const result = await supabase.auth.updateUser({ password: next });
       if (result.error) throw result.error;
-      status.textContent = 'Password updated successfully.';
+      status.dataset.state='success'; status.textContent = 'Password updated successfully. Use your new password next time you sign in.';
       form.reset();
     } catch (error) {
-      status.textContent = error instanceof Error ? error.message : 'Could not change password.';
+      status.dataset.state='error'; status.textContent = authMessage(error);
     } finally {
-      if (button) button.disabled = false;
+      if (button) {button.disabled = false; button.removeAttribute('aria-busy'); button.textContent='Change password';}
     }
   });
 </script>
@@ -146,6 +155,8 @@ const note: Record<SignupRole, string> = {
     font-weight: 600;
   }
 
+  .form-status[data-state="error"]{color:var(--brick-text)}
+  .form-status[data-state="info"]{color:var(--muted)}
   .logout {
     margin-top: auto;
   }
