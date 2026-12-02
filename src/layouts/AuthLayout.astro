@@ -10,15 +10,16 @@ interface Props {
   headline: string;
   accent?: string;
   lede: string;
+  alignTop?: boolean;
 }
 
-const { title, headline, accent, lede } = Astro.props;
+const { title, headline, accent, lede, alignTop = false } = Astro.props;
 const [before, after] = accent ? headline.split(accent) : [headline, ''];
 ---
 
 <BaseLayout title={title}>
   <div class="auth">
-    <main class="auth-grid" id="main" tabindex="-1">
+    <main class:list={["auth-grid", { "align-top": alignTop }]} id="main" tabindex="-1">
       <section class="hero">
         <Logo size={26} />
         <h1>
@@ -65,6 +66,9 @@ const [before, after] = accent ? headline.split(accent) : [headline, ''];
     margin: 0 auto;
     padding: 48px 48px;
   }
+
+  .auth-grid.align-top { align-items: start; }
+  @media (min-width:900px) { .align-top .hero { padding-top: 32px; position:sticky; top:32px; } }
 
   .auth-grid:focus {
     outline: none;

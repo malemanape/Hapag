@@ -1,18 +1,20 @@
 ---
 import AppLayout from '../../layouts/AppLayout.astro';
-import NotificationCenter from '../../components/NotificationCenter.astro';
-import { partner, partnerNotifications, unreadCount } from '../../data/store';
-
-const unread = unreadCount(partnerNotifications);
 ---
-
-<AppLayout
-  role="partner"
-  username={partner.username}
-  section="Notifications"
-  heading="Notifications"
-  subtitle={`${unread} unread. New surplus, deliveries and account news in one place.`}
-  highlight={`${unread} unread`}
->
-  <NotificationCenter items={partnerNotifications} />
+<AppLayout role="partner" username="Loading…" section="Notifications" heading="Notifications" subtitle="New surplus, deliveries and account news.">
+  <p role="status" data-partner-notification-status>Loading notifications…</p>
+  <div data-partner-notifications class="partner-notifications"></div>
 </AppLayout>
+<script>
+  import { requireRole } from '../../scripts/account-ui';
+  import { renderNotifications } from '../../scripts/buyer-live';
+  import { errorMessage } from '../../api/client';
+  const content = document.querySelector<HTMLElement>('[data-partner-notifications]')!;
+  const status = document.querySelector<HTMLElement>('[data-partner-notification-status]')!;
+  const message = (text: string) => { status.textContent = text; status.hidden = !text; };
+  void requireRole('partner').then(() => renderNotifications(content, message)).catch(e => message(errorMessage(e)));
+</script>
+<style>
+  .partner-notifications { display:grid; gap:16px; }
+  .partner-notifications :global(article) { padding:16px; display:grid; gap:10px; }
+</style>

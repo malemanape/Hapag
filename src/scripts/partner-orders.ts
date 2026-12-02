@@ -31,6 +31,18 @@ export async function initPartnerOrders(): Promise<void> {
   const status = document.querySelector<HTMLElement>('[data-orders-loading]');
   const subtitle = document.querySelector<HTMLElement>('.section-sub');
   let orders: Order[] = [];
+  const filter = document.querySelector<HTMLSelectElement>('[data-partner-order-filter]');
+  const apply = () => {
+    const selected = filter?.value ?? 'all';
+    const visible = orders.filter(order => selected === 'all' ||
+      (selected === 'distributed' && order.distributionStatus === 'distributed') ||
+      (selected === 'cancelled' && order.status === 'cancelled') ||
+      (selected === 'received' && received(order) && order.distributionStatus !== 'distributed') ||
+      (selected === 'pending' && !received(order) && order.status !== 'cancelled'));
+    tableBody?.replaceChildren(...visible.map(renderRow));
+    if (status) { status.textContent = visible.length ? '' : 'No orders in this category.'; status.hidden = visible.length > 0; }
+  };
+  filter?.addEventListener('change', apply);
 
   function renderRow(order: Order): HTMLTableRowElement {
     const row = document.createElement('tr');
@@ -75,13 +87,10 @@ export async function initPartnerOrders(): Promise<void> {
     if (status) { status.hidden = false; status.textContent = 'Loading your orders...'; }
     try {
       orders = await api.partner.orders();
-      tableBody.replaceChildren(...orders.map(renderRow));
+      apply();
       const pending = orders.filter((order) => order.distributionStatus !== 'distributed' && order.status !== 'cancelled').length;
       if (subtitle) subtitle.textContent = `${pending} orders still to hand out to the people you serve.`;
-      if (status) {
-        status.textContent = orders.length ? '' : 'No orders yet. Visit the Surplus Board to find food.';
-        status.hidden = orders.length > 0;
-      }
+
     } catch (error) {
       if (status) status.textContent = `Could not load orders: ${errorMessage(error)}`;
     }

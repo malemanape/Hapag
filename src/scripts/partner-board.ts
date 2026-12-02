@@ -1,4 +1,5 @@
 import { api, errorMessage } from '../api/client';
+import { watchStock } from '../api/buyer';
 import { currentAccount } from './account-ui';
 import { announce } from './announce';
 import { closeDialog, openDialog } from './dialog';
@@ -95,7 +96,8 @@ export async function initPartnerBoard(): Promise<void> {
       listings = await api.partner.surplus();
       tableBody.replaceChildren(...listings.map(makeRow));
       const donations = listings.filter((listing) => listing.channel === 'donation').length;
-      if (subtitle) subtitle.textContent = `${listings.length} offers from shops, ${donations} free donations.`;
+      if (subtitle) subtitle.textContent = `${listings.length - donations} offers from shops, ${donations} free donations.`;
+      if (noResults) noResults.textContent = listings.length ? 'No offer matches that. Try another word, or switch the filter to All.' : 'No surplus offers or donations are available right now. Check back when shops post new items.';
       if (loading) loading.hidden = true;
       filters.apply(false);
     } catch (error) {
@@ -176,6 +178,23 @@ export async function initPartnerBoard(): Promise<void> {
     if (user.role !== 'partner' || user.status !== 'active') return;
     if (addressInput) addressInput.value = user.partnerProfile?.address ?? '';
     await refreshList();
+    watchStock(event => {
+      const listing = listings.find(item => item.id === event.listingId);
+      if (!listing) return;
+      listing.quantity = event.status === 'active' ? event.quantity : 0;
+      const row = tableBody?.querySelector<HTMLElement>(`[data-offer="${CSS.escape(listing.id)}"]`);
+      if (row) {
+        row.dataset.left = String(listing.quantity);
+        const cell = row.querySelector('[data-left-cell]');
+        if (cell) cell.textContent = String(listing.quantity);
+        filters.apply(false);
+      }
+      if (selected?.id === listing.id && quantityInput) {
+        quantityInput.max = String(Math.min(listing.quantity, 100));
+        if (quantityHint) quantityHint.textContent = `Up to ${listing.quantity}.`;
+        updateTotal();
+      }
+    });
   } catch (error) {
     if (loading) loading.textContent = `Could not load account: ${errorMessage(error)}`;
     showError(errorMessage(error));

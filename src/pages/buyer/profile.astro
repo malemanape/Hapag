@@ -1,15 +1,55 @@
 ---
 import AppLayout from '../../layouts/AppLayout.astro';
 import ProfilePanel from '../../components/ProfilePanel.astro';
-import { buyer } from '../../data/store';
+
 ---
 
 <AppLayout
   role="buyer"
-  username={buyer.username}
+  username="Loading…"
   section="My Profile"
   heading="My Profile"
   subtitle="Your account, your details."
 >
-  <ProfilePanel username={buyer.username} role="buyer" />
+  <ProfilePanel username="Loading…" role="buyer" />
+  <form class="panel preferences" data-preferences hidden>
+    <h2>Shop preferences</h2>
+    <p class="hint">Choose categories and prices for personalized suggestions.</p>
+    <fieldset><legend>Favourite categories</legend>
+      {['bread','pastries','savory','cakes','fruit-cups','groceries','other'].map(category => <label><input type="checkbox" name="category" value={category} /> {category}</label>)}
+    </fieldset>
+    <label>Minimum price <input class="input" name="minPrice" type="number" min="0" step="0.01" /></label>
+    <label>Maximum price <input class="input" name="maxPrice" type="number" min="0" step="0.01" /></label>
+    <label><input type="checkbox" name="deliveryOnly" /> Delivery only</label>
+    <button class="btn btn-primary" type="submit">Save preferences</button>
+  </form>
+  <p role="status" data-preferences-status>Loading preferences…</p>
 </AppLayout>
+
+<script>
+  import { api, errorMessage } from '../../api/client';
+  import { requireRole } from '../../scripts/account-ui';
+  import type { Listing } from '../../data/types';
+  const form = document.querySelector<HTMLFormElement>('[data-preferences]')!;
+  const status = document.querySelector<HTMLElement>('[data-preferences-status]')!;
+  const min = form.querySelector<HTMLInputElement>('[name="minPrice"]')!;
+  const max = form.querySelector<HTMLInputElement>('[name="maxPrice"]')!;
+  const delivery = form.querySelector<HTMLInputElement>('[name="deliveryOnly"]')!;
+  const categories = Array.from(form.querySelectorAll<HTMLInputElement>('[name="category"]'));
+  void requireRole('buyer').then(() => api.buyer.preferences()).then(prefs => {
+    min.value = prefs.minPrice ?? ''; max.value = prefs.maxPrice ?? ''; delivery.checked = prefs.deliveryOnly;
+    categories.forEach(category => category.checked = prefs.favouriteCategories.includes(category.value as Listing['category']));
+    form.hidden = false; status.textContent = '';
+  }).catch(error => status.textContent = errorMessage(error));
+  form.addEventListener('input', () => max.setCustomValidity(min.value && max.value && Number(min.value) > Number(max.value) ? 'Maximum must be at least the minimum.' : ''));
+  form.addEventListener('submit', async event => {
+    event.preventDefault(); const button = form.querySelector<HTMLButtonElement>('button')!; button.disabled = true;
+    try { await api.buyer.savePreferences({ favouriteCategories: categories.filter(x=>x.checked).map(x=>x.value as Listing['category']), minPrice: min.value || null, maxPrice: max.value || null, deliveryOnly: delivery.checked }); status.textContent = 'Preferences saved.'; }
+    catch(error) { status.textContent = errorMessage(error); } finally { button.disabled = false; }
+  });
+</script>
+<style>
+  .preferences { display:grid; gap:12px; padding:20px; margin-top:20px; }
+  .preferences label { display:block; }
+  .preferences fieldset { display:flex; gap:12px; flex-wrap:wrap; border:0; }
+</style>

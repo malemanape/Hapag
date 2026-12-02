@@ -15,7 +15,7 @@ interface Props {
 }
 
 const { role, username, nav, current } = Astro.props;
-const initial = role === 'seller' ? 'B' : username.charAt(0).toUpperCase();
+const initial = '…';
 ---
 
 <aside class="sidebar" id="app-nav" aria-label="Main menu">
@@ -45,12 +45,11 @@ const initial = role === 'seller' ? 'B' : username.charAt(0).toUpperCase();
                   <Icon name={item.icon} />
                 </span>
                 <span class="nav-label">{item.label}</span>
-                {item.count ? (
+                {item.icon === 'bell' ? <span class="count nav-count" data-live-unread data-unread-count hidden></span> : item.count ? (
                   <span
                     class="count nav-count"
                     aria-label={`${item.count} ${item.countNoun ?? 'waiting'}`}
                     data-wishlist-count={item.href === '/buyer/wishlist' ? '' : undefined}
-                    data-unread-count={item.icon === 'bell' ? '' : undefined}
                   >
                     {item.count}
                   </span>

@@ -52,6 +52,10 @@ const { title, description = 'A place at the table for everyone.' } = Astro.prop
       import { initTips } from '../scripts/tips';
       initThemeToggles();
       initTips();
+      // Avoid stale service-worker assets while developing locally.
+      if (import.meta.env.PROD && 'serviceWorker' in navigator) {
+        void navigator.serviceWorker.register('/hapag-sw.js').catch(() => {});
+      }
     </script>
   </body>
 </html>
