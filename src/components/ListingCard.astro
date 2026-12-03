@@ -1,5 +1,4 @@
 ---
-import FoodArt from './FoodArt.astro';
 import Icon from './Icon.astro';
 import { discountPercent, peso } from '../data/types';
 import type { Listing } from '../data/types';
@@ -17,7 +16,7 @@ const { listing, variant = 'shop', selectable = false, selected = false } = Astr
 
 const expired = listing.status === 'expired';
 const expiringSoon =
-  !expired && listing.status === 'active' && listing.expiresAt !== '' && listing.expiresAt <= '2026-11-07';
+  !expired && listing.status === 'active' && listing.expiresAt !== '' && Date.parse(listing.expiresAt) > Date.now() && Date.parse(listing.expiresAt) <= Date.now()+3*86400000;
 
 const stateChip = (() => {
   switch (listing.status) {
@@ -61,7 +60,7 @@ const quantityLabel =
     aria-label={selectable ? `Select ${listing.name}` : undefined}
     aria-disabled={selectable && variant === 'shop' && expired ? true : undefined}
   >
-    <FoodArt art={listing.art} muted={expired} />
+    {listing.imageUrl && /^https?:\/\//i.test(listing.imageUrl) ? <img src={listing.imageUrl} alt={listing.name} loading="lazy" style="width:100%;aspect-ratio:4/3;object-fit:cover" /> : <div class="panel" style="min-height:140px;display:grid;place-items:center">No product photo</div>}
 
     {listing.flagged && <span class="pill pill-danger badge">Flagged</span>}
     {!listing.flagged && expired && <span class="pill pill-danger badge">Expired</span>}
@@ -123,7 +122,7 @@ const quantityLabel =
               Unavailable
             </span>
           ) : (
-            <a class="btn btn-sm btn-block" href={`/buyer/listing/${listing.id}`} aria-label={`Details: ${listing.name}`}>
+            <a class="btn btn-sm btn-block" href={`/buyer/detail?id=${encodeURIComponent(listing.id)}`} aria-label={`Details: ${listing.name}`}>
               Details
             </a>
           )}

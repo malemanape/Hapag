@@ -7,7 +7,7 @@ const accountLabel: Record<SignupRole, string> = {
   buyer: 'Buyer account', seller: 'Seller account', partner: 'Partner account',
 };
 const note: Record<SignupRole, string> = {
-  buyer: 'Your account is connected to Supabase Auth.',
+  buyer: 'Manage your sign-in details and preferences.',
   seller: 'Buyers see your shop name on every listing.',
   partner: 'Shops see your organization name on every order you place.',
 };
@@ -27,7 +27,7 @@ const note: Record<SignupRole, string> = {
       <div class="field">
         <label class="field-label" for="username-field">Username</label>
         <input class="input" id="username-field" value="" placeholder="Loading…" autocomplete="username" readonly />
-        <p class="hint field-hint">Username changes are not supported by the current backend.</p>
+        <p class="hint field-hint">Your username cannot be changed.</p>
       </div>
     </div>
 

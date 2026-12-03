@@ -4,6 +4,7 @@ A plain HTML page the buyer or seller can open, print or save as PDF from the br
 Every value from the database is escaped, since names and addresses are user input.
 """
 
+from datetime import timedelta, timezone
 from decimal import Decimal
 from html import escape
 
@@ -23,7 +24,7 @@ def _peso(amount: Decimal | None) -> str:
 def render(order: Order, customer: User | None) -> str:
     listing = order.listing
     profile = listing.seller.seller_profile if listing.seller else None
-    shop = profile.business_name if profile else "SecondServe seller"
+    shop = profile.business_name if profile else "Hapag seller"
     fee = order.delivery_fee or Decimal("0")
     delivery = order.fulfillment_type == FulfillmentType.delivery
     payment = order.payment
@@ -32,7 +33,7 @@ def render(order: Order, customer: User | None) -> str:
     rows = [
         ("Order code", order.pickup_code),
         ("Type", _TYPE_LABEL.get(order.order_type, "Order")),
-        ("Date", order.created_at.strftime("%b %d, %Y %I:%M %p UTC")),
+        ("Date", order.created_at.astimezone(timezone(timedelta(hours=8))).strftime("%b %d, %Y %I:%M %p PHT")),
         ("Customer", customer.username if customer else ""),
         ("Shop", shop),
         ("Status", order.status.value.replace("-", " ").title()),
@@ -52,7 +53,7 @@ def render(order: Order, customer: User | None) -> str:
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>SecondServe receipt {escape(order.pickup_code)}</title>
+<title>Hapag receipt {escape(order.pickup_code)}</title>
 <style>
   body {{ font: 15px/1.5 system-ui, sans-serif; max-width: 560px; margin: 32px auto; color: #222; }}
   h1 {{ font-size: 22px; margin: 0 0 4px; }}
@@ -66,7 +67,7 @@ def render(order: Order, customer: User | None) -> str:
 </style>
 </head>
 <body>
-<h1>SecondServe receipt</h1>
+<h1>Hapag receipt</h1>
 <p class="note">Surplus food, rescued in Baguio.</p>
 <table>{details}</table>
 <table>

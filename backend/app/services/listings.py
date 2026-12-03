@@ -41,8 +41,9 @@ async def lock_listings(db: AsyncSession, ids: list[uuid.UUID]) -> dict[uuid.UUI
 
 def ensure_eligible(listing: Listing) -> None:
     settings = get_settings()
-    # The 15-90% marketplace range doesn't apply to partner offers and donations (up to 100%).
-    marketplace = listing.channel == ListingChannel.marketplace
+    # SQLAlchemy column defaults are assigned during flush, not construction.
+    # Only an explicitly selected surplus channel can bypass the marketplace range.
+    marketplace = listing.channel not in (ListingChannel.partner_offer, ListingChannel.donation)
     problems = listing_problems(
         original_price=listing.original_price,
         discounted_price=listing.discounted_price,
@@ -51,5 +52,9 @@ def ensure_eligible(listing: Listing) -> None:
         min_discount_percent=settings.min_discount_percent if marketplace else 0,
         max_discount_percent=settings.max_discount_percent if marketplace else 100,
     )
+    if listing.channel == ListingChannel.donation and listing.discounted_price != 0:
+        problems.append("Donations must remain free.")
+    if listing.channel == ListingChannel.partner_offer and listing.discounted_price <= 0:
+        problems.append("A free offer is a donation. Choose donation instead.")
     if problems:
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, problems)

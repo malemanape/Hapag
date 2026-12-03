@@ -17,7 +17,7 @@ const entries = faq.filter((entry) => !entry.roles || entry.roles.includes(role)
     <div class="search">
       <label class="sr-only" for="faq-search">Search help</label>
       <input class="input" id="faq-search" type="search" placeholder="Search questions" data-search />
-      <span class="search-button" aria-hidden="true"><Icon name="search" /></span>
+      <button class="search-button" type="button" data-help-search aria-label="Search help"><Icon name="search" /></button>
     </div>
 
     <ul class="faq" aria-label="Frequently asked questions">
@@ -44,7 +44,7 @@ const entries = faq.filter((entry) => !entry.roles || entry.roles.includes(role)
       {
         role === 'admin'
           ? 'Platform problems go to the Hapag team.'
-          : 'An administrator can reset your password, unlock your account and look into an order.'
+          : 'Use Forgot password to recover your account. An administrator can help with access and order issues.'
       }
     </p>
     <dl class="contact-facts">
@@ -60,11 +60,12 @@ const entries = faq.filter((entry) => !entry.roles || entry.roles.includes(role)
 <script>
   import { setupFilters } from '../scripts/filters';
 
-  setupFilters({
+  const filters=setupFilters({
     items: () => Array.from(document.querySelectorAll<HTMLElement>('[data-faq]')),
     noun: 'question',
     matches: (item, _filter, term) => term === '' || (item.dataset.text ?? '').includes(term),
   });
+  document.querySelector('[data-help-search]')?.addEventListener('click',()=>filters.apply());
 </script>
 
 <style>

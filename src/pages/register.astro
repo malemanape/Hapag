@@ -528,6 +528,10 @@ const organizationTypes = Object.entries(
           throw new Error('Supabase could not create your account.');
         }
 
+        // Supabase deliberately masks existing-account signups. Do not claim an email was delivered.
+        if (!data.session && Array.isArray(data.user.identities) && data.user.identities.length === 0) {
+          location.assign('/check-email'); return;
+        }
         authCreated = true;
 
         // If email confirmation is disabled, a session may

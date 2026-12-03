@@ -3,31 +3,14 @@
 import AuthLayout from '../layouts/AuthLayout.astro';
 import PasswordField from '../components/PasswordField.astro';
 
-const landings = [
-  { role: 'Buyer', destination: 'Shop tab' },
-  { role: 'Seller', destination: 'Overview tab' },
-  { role: 'Partner', destination: 'Surplus Board' },
-  { role: 'Administrator', destination: 'User Management tab' },
-];
 ---
 
 <AuthLayout
   title="Sign In"
   headline="Welcome back."
-  lede="After sign-in, each role lands on its own dashboard."
+  lede="Discover affordable food from local shops, give surplus a second chance, and help reduce food waste in your community."
 >
-  <ul class="landings" slot="hero-extra">
-    {
-      landings.map((landing) => (
-        <li>
-          <div class="landing">
-            <strong>{landing.role}</strong>
-            <span>&rarr; {landing.destination}</span>
-          </div>
-        </li>
-      ))
-    }
-  </ul>
+  <p class="hero-note" slot="hero-extra">Good food deserves a place at the table.</p>
 
   <form class="signin" method="post">
     <h2 class="display-title">Sign in</h2>
@@ -115,32 +98,7 @@ const landings = [
 </script>
 
 <style>
-  .landings {
-    margin-top: 32px;
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
-    max-width: 420px;
-  }
-
-  .landing {
-    display: flex;
-    align-items: baseline;
-    justify-content: space-between;
-    gap: 16px;
-    padding: 12px 16px;
-    border-radius: var(--r-md);
-  }
-
-  .landings strong {
-    font-size: var(--fs-lg);
-    font-weight: 600;
-  }
-
-  .landings span {
-    color: var(--muted);
-    font-size: var(--fs-sm);
-  }
+  .hero-note { margin-top: 24px; color: var(--brick-text); font-weight: 600; }
 
   .signin h2 {
     margin-bottom: 24px;

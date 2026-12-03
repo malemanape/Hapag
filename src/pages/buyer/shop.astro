@@ -4,13 +4,4 @@ import BuyerLive from '../../components/BuyerLive.astro';
 ---
 <AppLayout role="buyer" username="Loading…" section="Shop" heading="Shop" subtitle="Shop near-expiry food from local sellers.">
   <BuyerLive screen="shop" />
-  <Fragment slot="rail">
-    <div class="panel cart-rail" data-live-cart-rail><h2>Your cart</h2></div>
-  </Fragment>
 </AppLayout>
-
-<style>
-  .cart-rail { display:grid; gap:16px; padding:20px; }
-  .cart-rail :global([class="live-actions"]) { display:grid; gap:10px; }
-  .cart-rail :global(label) { display:grid; gap:6px; }
-</style>

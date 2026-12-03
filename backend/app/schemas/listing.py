@@ -49,6 +49,13 @@ class ListingUpdate(Schema):
     allows_delivery: bool | None = None
     delivery_fee: Decimal | None = Field(default=None, ge=0, max_digits=10, decimal_places=2)
 
+    @model_validator(mode="after")
+    def reject_null_required_columns(self) -> "ListingUpdate":
+        for name in self.model_fields_set - {"delivery_fee"}:
+            if getattr(self, name) is None:
+                raise ValueError(f"{name} cannot be null.")
+        return self
+
 
 class ListingStatusIn(Schema):
     status: Literal["active", "sold-out", "withdrawn"]
@@ -58,6 +65,10 @@ class ListingOut(Schema):
     id: UUID
     seller_id: UUID
     shop_name: str
+    shop_logo_url: str | None = None
+    shop_description: str | None = None
+    shop_address: str | None = None
+    shop_business_type: str | None = None
     name: str
     description: str
     category: FoodCategory
@@ -85,6 +96,10 @@ class ListingOut(Schema):
             id=listing.id,
             seller_id=listing.seller_id,
             shop_name=seller_profile.business_name if seller_profile else "",
+            shop_logo_url=seller_profile.logo_url if seller_profile else None,
+            shop_description=seller_profile.description if seller_profile else None,
+            shop_address=seller_profile.business_address if seller_profile else None,
+            shop_business_type=seller_profile.business_type if seller_profile else None,
             name=listing.name,
             description=listing.description,
             category=listing.category,

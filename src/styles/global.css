@@ -1138,7 +1138,7 @@ a.grid-tile:hover .grid-tile-icon {
   }
 
   .btn[aria-busy="true"]::after {
-    animation-duration: 2s;
+    content: "…"; border: 0; width: auto; height: auto; animation: none !important;
   }
 
   *,
@@ -1179,3 +1179,40 @@ a.grid-tile:hover .grid-tile-icon {
 .banner {
   margin-bottom: 24px;
 }
+
+/* Consistent responsive fields and feedback across all roles. */
+.field-row > .field {margin-top:0;min-width:0}
+.field-row {align-items:start;grid-template-columns:repeat(2,minmax(0,1fr))}
+.search .input{background:var(--s3);width:100%;min-width:0}
+.search-button{cursor:pointer;border:0}
+.live-empty-state{background:var(--s2);border-radius:var(--r-lg);padding:32px 20px;text-align:center;margin:16px 0}
+.live-loading::before{content:"";display:inline-block;width:18px;height:18px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;vertical-align:middle;margin-right:10px;animation:hapag-spin .8s linear infinite}
+@keyframes hapag-spin{to{transform:rotate(360deg)}}
+.money-control{display:flex;gap:6px;align-items:center;min-width:0;width:100%}
+.money-control input{flex:1;min-width:0;width:100%;appearance:textfield}
+.money-control input::-webkit-inner-spin-button,.money-control input::-webkit-outer-spin-button{appearance:none;margin:0}
+.money-control button{flex:none;min-width:40px;min-height:44px;padding:0;font-size:1.2rem}
+@media(max-width:599px){.field-row{grid-template-columns:minmax(0,1fr)}}
+@media(prefers-reduced-motion:reduce){.live-loading::before{content:"…";border:0;width:auto;height:auto;animation:none!important}}
+
+/* Shared, compact controls and feedback */
+.toast[data-tone="success"]{background:var(--s4);color:var(--ok);border:1px solid var(--ok)}
+.expiry-time-control{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.expiry-time-control select.input{min-width:0;padding-left:12px;padding-right:32px;background-position:right 10px center}
+.food-thumb{border-radius:9px;overflow:hidden;background:var(--s3);display:grid;place-items:center}
+.food-thumb img{display:block;border-radius:inherit}
+
+/* Demo polish: component-specific image sizes, confirmations and time controls. */
+.hapag-confirm{background:var(--s2);color:var(--text);border:1px solid var(--s4);border-radius:var(--r-lg);padding:24px;width:min(440px,calc(100% - 32px));max-height:calc(100% - 32px);margin:auto;box-shadow:0 20px 70px #0005;overflow:auto}
+.hapag-confirm::backdrop{background:rgba(0,0,0,.65)}
+.hapag-confirm h2{font-size:var(--fs-h2);margin-bottom:12px}.hapag-confirm p{line-height:1.5;color:var(--text-soft);overflow-wrap:anywhere}
+.confirm-actions{display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap;margin-top:24px}
+.shop-logo-preview{width:88px;height:88px;max-width:100%;border-radius:14px;background:var(--s3);display:grid;place-items:center;overflow:hidden;font-size:1.5rem;font-weight:700;flex:none}
+.shop-logo-preview img,.role-live .rl-card .shop-logo-preview img,.live-buyer .shop-logo-preview img{display:block;width:100%;height:100%;aspect-ratio:1;object-fit:contain;border-radius:inherit}
+.shop-profile-layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,320px);gap:20px;align-items:start}.shop-profile-preview{max-width:320px;min-width:0}.shop-profile-preview .shop-logo-preview{margin-block:4px}
+.buyer-shop-summary{display:flex;align-items:flex-start;gap:16px;max-width:800px;min-width:0}.shop-summary-info{display:grid;gap:8px;min-width:0;overflow-wrap:anywhere}.shop-name-link{color:var(--brick-text);text-decoration:underline;text-underline-offset:3px;justify-self:start;overflow-wrap:anywhere}
+.live-buyer .live-toolbar label:has(.expiry-time-control){grid-column:span 2}.expiry-time-control{min-width:0;grid-template-columns:repeat(3,minmax(0,1fr))}.expiry-time-control select.input{font-size:var(--fs-sm);padding-inline:10px 24px;background-position:right 6px center}
+.comparison-wrap{max-width:100%;overflow-x:auto;border-radius:var(--r-lg);background:var(--s2)}.comparison-table{border-collapse:collapse;width:100%;min-width:560px;table-layout:fixed}.comparison-table th,.comparison-table td{padding:12px;text-align:left;vertical-align:top;overflow-wrap:anywhere;border-bottom:1px solid var(--s4)}.comparison-table th:first-child{width:22%;color:var(--text-soft)}.comparison-table thead th{vertical-align:bottom}.comparison-table thead img{display:block;width:100%;max-width:180px;aspect-ratio:4/3;object-fit:contain;background:var(--s3);border-radius:10px;margin-bottom:10px}.comparison-table thead h2{font-size:var(--fs-lg);margin-bottom:6px}.comparison-table thead .btn{display:inline-flex;margin-top:10px}.comparison-table tbody tr:nth-child(even){background:var(--s3)}
+.notification-card .notification-actions{justify-content:flex-start}.notification-card{max-width:900px}.notification-card .btn{width:auto;justify-self:start}
+@media(max-width:850px){.shop-profile-layout{grid-template-columns:minmax(0,1fr)}.shop-profile-preview{max-width:none}.live-buyer .live-toolbar label:has(.expiry-time-control){grid-column:1/-1}}
+@media(max-width:480px){.buyer-shop-summary{flex-wrap:wrap}.shop-logo-preview{width:72px;height:72px}}

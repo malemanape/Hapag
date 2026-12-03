@@ -9,7 +9,7 @@ from decimal import Decimal
 
 from sqlalchemy import Select, func, or_, select
 
-from app.models import FoodCategory, Listing, ListingChannel, ListingStatus, SellerProfile
+from app.models import AccountStatus, FoodCategory, Listing, ListingChannel, ListingStatus, SellerProfile, User
 
 discount = 1 - Listing.discounted_price / Listing.original_price
 SORTS = {
@@ -36,8 +36,11 @@ def listing_query(
     stmt = (
         select(Listing)
         .join(SellerProfile, SellerProfile.user_id == Listing.seller_id)
+        .join(User, User.id == Listing.seller_id)
         .where(
             Listing.status == ListingStatus.active,
+            Listing.quantity_available > 0,
+            User.status == AccountStatus.active,
             Listing.expires_at > datetime.now(timezone.utc),
             Listing.channel.in_(channels),
         )
@@ -72,5 +75,5 @@ def sort_clauses(sort: str, q: str | None) -> tuple:
         score = func.greatest(
             func.similarity(Listing.name, q), func.similarity(SellerProfile.business_name, q)
         )
-        return (score.desc(), Listing.created_at.desc())
-    return (SORTS.get(sort, Listing.created_at.desc()),)
+        return (score.desc(), Listing.created_at.desc(), Listing.id.asc())
+    return (SORTS.get(sort, Listing.created_at.desc()), Listing.id.asc())

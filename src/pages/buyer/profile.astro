@@ -28,12 +28,14 @@ import ProfilePanel from '../../components/ProfilePanel.astro';
 
 <script>
   import { api, errorMessage } from '../../api/client';
+  import { moneyInput, mountMoneyControls } from '../../scripts/form-utils';
   import { requireRole } from '../../scripts/account-ui';
   import type { Listing } from '../../data/types';
   const form = document.querySelector<HTMLFormElement>('[data-preferences]')!;
   const status = document.querySelector<HTMLElement>('[data-preferences-status]')!;
   const min = form.querySelector<HTMLInputElement>('[name="minPrice"]')!;
   const max = form.querySelector<HTMLInputElement>('[name="maxPrice"]')!;
+  moneyInput(min);moneyInput(max);mountMoneyControls(form);
   const delivery = form.querySelector<HTMLInputElement>('[name="deliveryOnly"]')!;
   const categories = Array.from(form.querySelectorAll<HTMLInputElement>('[name="category"]'));
   void requireRole('buyer').then(() => api.buyer.preferences()).then(prefs => {
@@ -41,15 +43,18 @@ import ProfilePanel from '../../components/ProfilePanel.astro';
     categories.forEach(category => category.checked = prefs.favouriteCategories.includes(category.value as Listing['category']));
     form.hidden = false; status.textContent = '';
   }).catch(error => status.textContent = errorMessage(error));
-  form.addEventListener('input', () => max.setCustomValidity(min.value && max.value && Number(min.value) > Number(max.value) ? 'Maximum must be at least the minimum.' : ''));
+  form.addEventListener('input', () => max.setCustomValidity(max.value&&!/^\d+(?:\.\d{1,2})?$/.test(max.value)?'Enter up to two decimal places.':min.value&&max.value&&Number(min.value)>Number(max.value)?'Maximum must be at least the minimum.':''));
   form.addEventListener('submit', async event => {
-    event.preventDefault(); const button = form.querySelector<HTMLButtonElement>('button')!; button.disabled = true;
+    event.preventDefault(); if(!form.reportValidity())return; const button = form.querySelector<HTMLButtonElement>('button[type=submit]')!; if(button.disabled)return; button.disabled = true; button.setAttribute('aria-busy','true');
     try { await api.buyer.savePreferences({ favouriteCategories: categories.filter(x=>x.checked).map(x=>x.value as Listing['category']), minPrice: min.value || null, maxPrice: max.value || null, deliveryOnly: delivery.checked }); status.textContent = 'Preferences saved.'; }
-    catch(error) { status.textContent = errorMessage(error); } finally { button.disabled = false; }
+    catch(error) { status.textContent = errorMessage(error); } finally { button.disabled = false; button.removeAttribute("aria-busy"); }
   });
 </script>
 <style>
   .preferences { display:grid; gap:12px; padding:20px; margin-top:20px; }
-  .preferences label { display:block; }
+  .preferences label { display:grid;gap:6px; }
+  .preferences fieldset label{display:flex;align-items:center;padding:10px 14px;border-radius:var(--r-pill);background:var(--s3);cursor:pointer;}
+  .preferences button{justify-self:start;}
+  .preferences label:has(input[type=checkbox]){display:flex;gap:8px;align-items:center;cursor:pointer;justify-self:start}.preferences input[type=checkbox]{width:18px;height:18px;min-height:0;accent-color:var(--brick);margin:0;}
   .preferences fieldset { display:flex; gap:12px; flex-wrap:wrap; border:0; }
 </style>

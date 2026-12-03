@@ -4,6 +4,9 @@ export type LiveOrder = BackendOrder & {
     pickupCode: string;
     paymentStatus: string | null;
     createdAt: string;
+    deliveredAt?: string | null;
+    originalUnitPrice?: string | number;
+    reviewed?: boolean;
 };
 export type LiveReview = {
     id: string;
@@ -15,6 +18,7 @@ export type LiveReview = {
 };
 export type LiveNotification = {
     id: string;
+    type: string;
     title: string;
     body: string;
     link: string | null;

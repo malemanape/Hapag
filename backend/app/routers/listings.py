@@ -37,7 +37,7 @@ from app.schemas.listing import (
 )
 from app.schemas.review import ReviewOut, ReviewsOut
 from app.services import audit, images
-from app.services.listings import ensure_eligible, get_listing_or_404
+from app.services.listings import ensure_eligible, get_listing_or_404, lock_listings
 from app.services.search import listing_query, sort_clauses
 
 router = APIRouter(prefix="/api/listings", tags=["listings"])
@@ -48,6 +48,7 @@ async def browse(
     db: DB,
     q: str | None = Query(default=None, max_length=100, description="Search name or shop"),
     category: FoodCategory | None = None,
+    seller_id: uuid.UUID | None = Query(default=None, alias="sellerId"),
     min_price: Decimal | None = Query(default=None, alias="minPrice", ge=0),
     max_price: Decimal | None = Query(default=None, alias="maxPrice", ge=0),
     min_discount: int | None = Query(default=None, alias="minDiscount", ge=0, le=100),
@@ -69,6 +70,8 @@ async def browse(
         min_discount=min_discount,
         expires_before=expires_before,
     )
+    if seller_id is not None:
+        stmt = stmt.where(Listing.seller_id == seller_id)
     total = await db.scalar(stmt.with_only_columns(func.count(Listing.id)).order_by(None))
     rows = await db.execute(stmt.order_by(*sort_clauses(sort, q)).limit(limit).offset(offset))
     items = [ListingOut.from_model(listing) for listing in rows.unique().scalars()]
@@ -129,6 +132,7 @@ async def create_listing(
         allows_delivery=data.allows_delivery,
         delivery_fee=data.delivery_fee,
         status=ListingStatus.active,
+        channel=ListingChannel.marketplace,
     )
     ensure_eligible(listing)
     db.add(listing)
@@ -142,6 +146,7 @@ async def create_listing(
         request=request,
     )
     await db.commit()
+    await stock.publish(str(listing.id), listing.quantity_available, listing.status.value)
     return ListingOut.from_model(await get_listing_or_404(db, listing.id))
 
 
@@ -163,7 +168,13 @@ async def edit_listing(
     for field, value in changes.items():
         setattr(listing, field, value)
 
+    if not (listing.allows_pickup or listing.allows_delivery):
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, "Offer pickup, delivery, or both.")
+    if listing.allows_delivery and listing.delivery_fee is None:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, "Set a delivery fee when you offer delivery.")
     ensure_eligible(listing)
+    if listing.quantity_available == 0:
+        listing.status = ListingStatus.sold_out
     audit.record(
         db,
         actor_id=seller.id,
@@ -187,6 +198,8 @@ async def set_status(
         raise HTTPException(status.HTTP_409_CONFLICT, "This listing can't be changed anymore.")
     new_status = ListingStatus(data.status)
     if new_status == ListingStatus.active:
+        if listing.quantity_available <= 0:
+            raise HTTPException(status.HTTP_409_CONFLICT, "No stock remains. Create a new listing to restock.")
         ensure_eligible(listing)
     listing.status = new_status
     audit.record(
@@ -218,7 +231,8 @@ async def delete_listing(listing_id: uuid.UUID, db: DB, seller: ActiveSeller) ->
         )
     any_orders = await db.scalar(select(func.count()).where(Order.listing_id == listing.id))
     if any_orders:
-        listing.status = ListingStatus.withdrawn
+        if listing.status not in (ListingStatus.removed, ListingStatus.expired):
+            listing.status = ListingStatus.withdrawn
     else:
         await db.delete(listing)
     audit.record(
@@ -252,6 +266,7 @@ async def upload_image(
         db, actor_id=seller.id, action="listing.image", entity_type="listing", entity_id=listing.id
     )
     await db.commit()
+    await stock.publish(str(listing.id), listing.quantity_available, listing.status.value)
     return ListingOut.from_model(await get_listing_or_404(db, listing.id))
 
 
@@ -319,7 +334,7 @@ async def unsave_listing(listing_id: uuid.UUID, db: DB, buyer: ActiveBuyer) -> N
 
 
 async def _own_listing(db: DB, listing_id: uuid.UUID, seller_id: uuid.UUID) -> Listing:
-    listing = await get_listing_or_404(db, listing_id)
-    if listing.seller_id != seller_id:
+    listing = (await lock_listings(db, [listing_id])).get(listing_id)
+    if listing is None or listing.seller_id != seller_id:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "This listing no longer exists.")
     return listing
