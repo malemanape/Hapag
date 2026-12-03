@@ -104,18 +104,25 @@ async def sales_summary(db: AsyncSession, seller_id: uuid.UUID, days: int) -> Sa
         )
         .group_by(day)
     )
-    by_day: dict[date, tuple] = {row[0]: row[1:] for row in rows.all()}
+    by_day: dict[date, tuple[int, int, int, Decimal, Decimal, Decimal]] = {
+        row[0]: (row[1], row[2], row[3], row[4], row[5], row[6]) for row in rows.all()
+    }
 
-    daily = []
-    totals = [0, 0, 0, ZERO, ZERO, ZERO]
+    daily: list[SalesDay] = []
+    total_orders = total_items = total_donated = 0
+    total_revenue = total_commission = total_discount = ZERO
     for offset in range(days):
         d = first + timedelta(days=offset)
         orders, items, donated, revenue, commission, discount = by_day.get(
             d, (0, 0, 0, ZERO, ZERO, ZERO)
         )
         daily.append(SalesDay(date=d, orders=orders, items_sold=items, revenue=revenue))
-        for i, value in enumerate((orders, items, donated, revenue, commission, discount)):
-            totals[i] += value
+        total_orders += orders
+        total_items += items
+        total_donated += donated
+        total_revenue += revenue
+        total_commission += commission
+        total_discount += discount
 
     pending = await db.scalar(
         select(func.count(Order.id)).where(
@@ -123,16 +130,15 @@ async def sales_summary(db: AsyncSession, seller_id: uuid.UUID, days: int) -> Sa
             Order.status.in_((OrderStatus.reserved, OrderStatus.ready)),
         )
     )
-    orders, items, donated, revenue, commission, discount = totals
     return SalesOut(
         days=days,
-        orders=orders,
-        items_sold=items,
-        donated_items=donated,
-        revenue=revenue,
-        commission=commission,
-        net_revenue=revenue - commission,
-        discount_impact=discount,
+        orders=total_orders,
+        items_sold=total_items,
+        donated_items=total_donated,
+        revenue=total_revenue,
+        commission=total_commission,
+        net_revenue=total_revenue - total_commission,
+        discount_impact=total_discount,
         pending_orders=pending or 0,
         daily=daily,
     )

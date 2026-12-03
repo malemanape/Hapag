@@ -23,7 +23,7 @@ const filters = [
     <div class="search">
       <label class="sr-only" for="surplus-search">Search shop or food</label>
       <input class="input" id="surplus-search" type="search" placeholder="Search a shop or a food" data-search />
-      <span class="search-button" aria-hidden="true"><Icon name="search" /></span>
+      <button class="search-button" type="button" data-search-submit aria-label="Search offers"><Icon name="search" /></button>
     </div>
 
     <div class="filters" role="group" aria-label="Filter offers">
@@ -56,7 +56,7 @@ const filters = [
 
   <p class="hint" data-surplus-loading role="status">Loading live surplus offers...</p>
 
-  <p class="no-results" data-no-results hidden>No offer matches that. Try another word, or switch the filter to All.</p>
+  <p class="no-results live-empty-state" data-no-results hidden>No offer matches that. Try another word, or switch the filter to All.</p>
 
   <p class="hint page-note">
     Shops move food here when it does not sell in time. Partner offers are discounted further; donations are free.

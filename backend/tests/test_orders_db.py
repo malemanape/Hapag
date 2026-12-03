@@ -258,8 +258,18 @@ async def test_pickup_review_flow(sessions):
     assert done.status == OrderStatus.picked_up and done.picked_up_at
     assert done.payment.status == PaymentStatus.paid
 
+    async with api(sessions, buyer) as client:
+        before = await client.get("/api/orders/mine")
+        assert before.status_code == 200
+        assert next(row for row in before.json() if row["id"] == str(order.id))["reviewed"] is False
+
     async with sessions() as db:
         await svc.create_review(db, buyer, order.id, ReviewCreate(rating=4, comment="Soft"))
+    async with api(sessions, buyer) as client:
+        after = await client.get("/api/orders/mine")
+        assert after.status_code == 200
+        assert next(row for row in after.json() if row["id"] == str(order.id))["reviewed"] is True
+
     async with sessions() as db:
         with pytest.raises(HTTPException) as err:
             await svc.create_review(db, buyer, order.id, ReviewCreate(rating=5))

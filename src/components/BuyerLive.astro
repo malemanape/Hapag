@@ -3,7 +3,7 @@ interface Props { screen: string; }
 const { screen } = Astro.props;
 ---
 <section class="live-buyer" data-live-buyer={screen}>
-  <p role="status" data-live-status>Loading…</p>
+  <p role="status" class="live-loading" data-live-status>Loading…</p>
   <div data-live-content></div>
 </section>
 <script>
@@ -12,9 +12,9 @@ const { screen } = Astro.props;
 </script>
 <style is:global>
   .live-buyer [data-live-content] { display: grid; gap: 20px; }
-  .live-buyer .live-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr)); gap:16px; }
+  .live-buyer .live-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(min(100%,240px),1fr)); gap:16px; }
   .live-buyer .live-card { padding:16px; display:grid; gap:10px; align-content:start; min-width:0; }
-  .live-buyer .live-card img { width:100%; height:180px; object-fit:cover; border-radius:12px; }
+  .live-buyer .live-card img { width:100%; aspect-ratio:4/3; height:auto; object-fit:cover; border-radius:12px; }
   .live-buyer .live-toolbar { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr)); align-items:end; gap:14px; }
   .live-buyer .live-toolbar label { display:grid; gap:4px; min-width:0; }
   .live-buyer .live-toolbar input,.live-buyer .live-toolbar select { width:100%; min-width:0; }
@@ -22,10 +22,40 @@ const { screen } = Astro.props;
   .live-buyer .live-actions { display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
   .live-buyer .live-form { display:grid; gap:12px; max-width:680px; }
   .live-buyer .live-form label { display:grid; gap:6px; }
+  .live-actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
   .live-buyer [data-live-status] { margin-bottom:12px; }
   .live-buyer .live-compare { grid-auto-flow:column; grid-auto-columns:minmax(210px,1fr); grid-template-columns:none; overflow:auto; }
   .live-buyer .live-price { font-weight:700; font-size:1.15rem; }
   .live-buyer .live-price span { color:var(--text); }
   .live-buyer .live-card h2 { font-size:var(--fs-h3, 1.1rem); }
   .live-buyer .live-price del { color:var(--muted); font-weight:400; margin-right:8px; }
+  .live-buyer .live-grid { grid-template-columns:repeat(auto-fill,minmax(min(100%,240px), min(100%,320px))); justify-content:start; }
+  .live-buyer .live-compare { grid-template-columns:none; }
+  .live-buyer .compare-pick{display:flex;align-items:center;gap:8px;justify-self:start;flex-direction:row-reverse;cursor:pointer}.live-buyer .compare-pick input{width:18px;height:18px;margin:0;accent-color:var(--brick);}
+  .live-buyer .live-grid .live-empty { width:100%; }
+  .live-buyer .product-photo-link { display:block; min-width:0; }
+  .live-buyer .product-photo-link img { display:block; }
+  .live-buyer .wishlist-heart { font-size:1.5rem; min-width:44px; padding:0 12px; color:var(--brick-text); }
+  .live-buyer .product-detail { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:24px; max-width:1000px; align-items:start; }
+  .live-buyer .product-detail .detail-photo { aspect-ratio:4/3; object-fit:contain; background:var(--s3); }
+  .live-buyer .detail-info { display:grid; gap:12px; min-width:0; }
+  .live-buyer .detail-info label { display:grid; gap:6px; }
+  .live-buyer .detail-info input { max-width:160px; }
+  .live-buyer .detail-info .btn { justify-self:start; }
+  .live-buyer .detail-total { font-size:1.2rem; font-weight:700; }
+  .live-buyer .detail-feedback { color:var(--ok); }
+  .live-buyer .detail-feedback:empty { display:none; }
+  .live-buyer .detail-limit { font-size:var(--fs-sm); color:var(--muted); }
+  .live-buyer [data-live-content] > a.btn { justify-self:start; }
+  .live-buyer .cart-card .btn,.live-buyer .order-card .btn { justify-self:start; }
+  .live-buyer .cart-card input { max-width:150px; }
+  .live-buyer .order-card { max-width:800px; }
+  .live-buyer .order-card > img { width:120px; aspect-ratio:4/3; }
+  .live-buyer .rating-stars { border:0; padding:0; min-width:0; }
+  .live-buyer .star-row { display:flex; gap:6px; flex-wrap:wrap; }
+  .live-buyer .star-option { position:relative; cursor:pointer; color:var(--muted); font-size:30px; min-width:44px; text-align:center; }
+  .live-buyer .star-option input { position:absolute; opacity:0; inset:0; width:100%; height:100%; cursor:pointer; }
+  .live-buyer .star-option:focus-within { outline:2px solid var(--focus); border-radius:6px; }
+  .live-buyer .star-option.selected { color:#e4ae36; }
+  @media(max-width:700px){ .live-buyer .product-detail { grid-template-columns:minmax(0,1fr); } }
 </style>

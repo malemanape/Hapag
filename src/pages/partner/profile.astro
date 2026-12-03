@@ -24,7 +24,7 @@ const types = Object.entries(organizationTypeLabel) as [OrganizationType, string
     <div class="field-row">
       <div class="field">
         <label class="field-label" for="org-name">Organization name</label>
-        <input class="input" id="org-name" name="organizationName" value="" required />
+        <input class="input" id="org-name" name="organizationName" value="" required minlength="2" maxlength="160" />
       </div>
       <div class="field">
         <label class="field-label" for="org-type">Type</label>
@@ -37,11 +37,11 @@ const types = Object.entries(organizationTypeLabel) as [OrganizationType, string
     <div class="field-row">
       <div class="field">
         <label class="field-label" for="org-contact">Contact person</label>
-        <input class="input" id="org-contact" name="contactPerson" value="" required autocomplete="name" />
+        <input class="input" id="org-contact" name="contactPerson" value="" required minlength="2" maxlength="120" autocomplete="name" />
       </div>
       <div class="field">
         <label class="field-label" for="org-address">Address</label>
-        <input class="input" id="org-address" name="address" value="" required autocomplete="street-address" />
+        <input class="input" id="org-address" name="address" value="" required minlength="5" maxlength="255" autocomplete="street-address" />
       </div>
     </div>
 

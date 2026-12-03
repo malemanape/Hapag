@@ -7,9 +7,16 @@ import { errorMessage } from '../api/client';
 import { announce } from './announce';
 
 export function showError(message: string): void {
+  showToast(message, false);
+}
+export function showSuccess(message: string): void {
+  showToast(message, true);
+}
+function showToast(message: string, success: boolean): void {
   const toast = document.querySelector<HTMLElement>('[data-toast]');
   if (toast) {
     toast.textContent = message;
+    toast.dataset.tone = success ? "success" : "error";
     toast.hidden = false;
     window.clearTimeout(Number(toast.dataset.timer));
     toast.dataset.timer = String(window.setTimeout(() => (toast.hidden = true), 6000));

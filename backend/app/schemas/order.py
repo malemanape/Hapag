@@ -86,13 +86,15 @@ class OrderOut(Schema):
     picked_up_at: datetime | None
     delivered_at: datetime | None
     created_at: datetime
+    reviewed: bool = False
 
     @classmethod
-    def from_model(cls, order: Order) -> "OrderOut":
+    def from_model(cls, order: Order, *, reviewed: bool = False) -> "OrderOut":
         listing = order.listing
         seller_profile = listing.seller.seller_profile if listing.seller else None
         return cls(
             id=order.id,
+            reviewed=reviewed,
             listing_id=order.listing_id,
             buyer_id=order.buyer_id,
             seller_id=order.seller_id,

@@ -1,51 +1,7 @@
 ---
 import AppLayout from '../../layouts/AppLayout.astro';
-import { accountDecisions, admin } from '../../data/store';
-import { roleLabel } from '../../data/nav';
+import RoleLive from '../../components/RoleLive.astro';
 ---
-
-<AppLayout
-  role="admin"
-  username={admin.username}
-  section="Approved/Declined Users"
-  heading="Approved/Declined Users"
-  subtitle={`A record of all ${accountDecisions.length} past decisions.`}
-  highlight={`${accountDecisions.length} past decisions`}
->
-  <div class="table-wrap">
-  <table class="table">
-    <thead>
-      <tr>
-        <th>Username</th>
-        <th>Account type</th>
-        <th>Shop / organization</th>
-        <th>Decision</th>
-        <th>Decided on</th>
-      </tr>
-    </thead>
-    <tbody>
-      {
-        accountDecisions.map((entry) => (
-          <tr>
-            <td class="name">
-              <span class="who">
-                <span class="avatar" aria-hidden="true">{entry.username.charAt(0)}</span>
-                {entry.username}
-              </span>
-            </td>
-            <td>{roleLabel[entry.role]}</td>
-            <td class="muted">{entry.shopName ?? entry.organizationName ?? '—'}</td>
-            <td>
-              <span class:list={['pill', entry.decision === 'approved' ? 'pill-ok' : 'pill-danger']}>
-                {entry.decision === 'approved' ? 'Approved' : 'Declined'}
-              </span>
-            </td>
-            <td class="muted">{entry.decidedAt}</td>
-          </tr>
-        ))
-      }
-    </tbody>
-  </table>
-  </div>
+<AppLayout role="admin" username="" section="Approved/Declined Users" heading="Approved/Declined Users" subtitle="Review past approval decisions.">
+  <RoleLive role="admin" screen="decisions" />
 </AppLayout>
-

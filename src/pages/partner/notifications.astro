@@ -16,5 +16,7 @@ import AppLayout from '../../layouts/AppLayout.astro';
 </script>
 <style>
   .partner-notifications { display:grid; gap:16px; }
+  .partner-notifications :global(.btn){justify-self:start;width:auto}
+  .partner-notifications :global(.live-actions){display:flex;gap:8px;flex-wrap:wrap}
   .partner-notifications :global(article) { padding:16px; display:grid; gap:10px; }
 </style>

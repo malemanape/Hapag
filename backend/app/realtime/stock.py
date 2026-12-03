@@ -13,10 +13,14 @@ Postgres stays the source of truth for stock; Redis only carries the change even
 import asyncio
 import json
 import logging
+from typing import TYPE_CHECKING
 
 from fastapi import WebSocket
 
 from app.core.config import get_settings
+
+if TYPE_CHECKING:
+    from redis.asyncio import Redis
 
 log = logging.getLogger(__name__)
 
@@ -27,7 +31,7 @@ class StockBroadcaster:
     def __init__(self) -> None:
         self._sockets: set[WebSocket] = set()
         self._lock = asyncio.Lock()
-        self._redis = None
+        self._redis: Redis | None = None
         self._listener: asyncio.Task | None = None
 
     async def start(self) -> None:
@@ -47,9 +51,12 @@ class StockBroadcaster:
             await self._redis.aclose()
 
     async def _listen(self) -> None:
+        redis = self._redis
+        if redis is None:
+            return
         while True:  # reconnect if Redis drops
             try:
-                pubsub = self._redis.pubsub()
+                pubsub = redis.pubsub()
                 await pubsub.subscribe(CHANNEL)
                 async for item in pubsub.listen():
                     if item["type"] == "message":

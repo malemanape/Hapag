@@ -1,18 +1,7 @@
 ---
 import AppLayout from '../../layouts/AppLayout.astro';
-import NotificationCenter from '../../components/NotificationCenter.astro';
-import { seller, sellerNotifications, unreadCount } from '../../data/store';
-
-const unread = unreadCount(sellerNotifications);
+import RoleLive from '../../components/RoleLive.astro';
 ---
-
-<AppLayout
-  role="seller"
-  username={seller.username}
-  section="Notifications"
-  heading="Notifications"
-  subtitle={`${unread} unread. Orders, listings and account news in one place.`}
-  highlight={`${unread} unread`}
->
-  <NotificationCenter items={sellerNotifications} />
+<AppLayout role="seller" username="" section="Notifications" heading="Notifications" subtitle="Account and order updates.">
+  <RoleLive role="seller" screen="notifications" />
 </AppLayout>
