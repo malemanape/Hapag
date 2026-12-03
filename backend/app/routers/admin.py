@@ -487,7 +487,9 @@ async def _set_status(
         raise HTTPException(status.HTTP_400_BAD_REQUEST, "Admins can't be banned here.")
     expected = AccountStatus.banned if new_status == AccountStatus.active else AccountStatus.active
     if user.status != expected:
-        raise HTTPException(status.HTTP_409_CONFLICT, "This action is not available for the current account status.")
+        raise HTTPException(
+            status.HTTP_409_CONFLICT, "This action is not available for the current account status."
+        )
     user.status = new_status
     audit.record(
         db, actor_id=admin.id, action=action, entity_type="user", entity_id=user.id, request=request

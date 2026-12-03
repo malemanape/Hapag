@@ -169,9 +169,13 @@ async def edit_listing(
         setattr(listing, field, value)
 
     if not (listing.allows_pickup or listing.allows_delivery):
-        raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, "Offer pickup, delivery, or both.")
+        raise HTTPException(
+            status.HTTP_422_UNPROCESSABLE_ENTITY, "Offer pickup, delivery, or both."
+        )
     if listing.allows_delivery and listing.delivery_fee is None:
-        raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, "Set a delivery fee when you offer delivery.")
+        raise HTTPException(
+            status.HTTP_422_UNPROCESSABLE_ENTITY, "Set a delivery fee when you offer delivery."
+        )
     ensure_eligible(listing)
     if listing.quantity_available == 0:
         listing.status = ListingStatus.sold_out
@@ -199,7 +203,9 @@ async def set_status(
     new_status = ListingStatus(data.status)
     if new_status == ListingStatus.active:
         if listing.quantity_available <= 0:
-            raise HTTPException(status.HTTP_409_CONFLICT, "No stock remains. Create a new listing to restock.")
+            raise HTTPException(
+                status.HTTP_409_CONFLICT, "No stock remains. Create a new listing to restock."
+            )
         ensure_eligible(listing)
     listing.status = new_status
     audit.record(

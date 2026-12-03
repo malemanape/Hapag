@@ -33,7 +33,12 @@ def render(order: Order, customer: User | None) -> str:
     rows = [
         ("Order code", order.pickup_code),
         ("Type", _TYPE_LABEL.get(order.order_type, "Order")),
-        ("Date", order.created_at.astimezone(timezone(timedelta(hours=8))).strftime("%b %d, %Y %I:%M %p PHT")),
+        (
+            "Date",
+            order.created_at.astimezone(timezone(timedelta(hours=8))).strftime(
+                "%b %d, %Y %I:%M %p PHT"
+            ),
+        ),
         ("Customer", customer.username if customer else ""),
         ("Shop", shop),
         ("Status", order.status.value.replace("-", " ").title()),

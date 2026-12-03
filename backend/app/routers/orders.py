@@ -11,7 +11,7 @@ from sqlalchemy import select
 
 from app.core.deps import DB, ActiveBuyer, ActiveSeller, CurrentUser
 from app.core.rate_limit import limiter
-from app.models import DeliveryStatus, Order, OrderStatus, Role, User, Review
+from app.models import DeliveryStatus, Order, OrderStatus, Review, Role, User
 from app.realtime.stock import stock
 from app.schemas.order import CheckoutIn, DeliveryUpdateIn, OrderCreate, OrderOut, PickupIn
 from app.schemas.review import ReviewCreate, ReviewOut
@@ -46,7 +46,15 @@ async def my_orders(
     orders = list(rows.unique().scalars())
     reviewed_ids = set()
     if orders:
-        reviewed_ids = set((await db.scalars(select(Review.order_id).where(Review.order_id.in_([order.id for order in orders])))).all())
+        reviewed_ids = set(
+            (
+                await db.scalars(
+                    select(Review.order_id).where(
+                        Review.order_id.in_([order.id for order in orders])
+                    )
+                )
+            ).all()
+        )
     return [OrderOut.from_model(order, reviewed=order.id in reviewed_ids) for order in orders]
 
 

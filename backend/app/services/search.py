@@ -9,7 +9,15 @@ from decimal import Decimal
 
 from sqlalchemy import Select, func, or_, select
 
-from app.models import AccountStatus, FoodCategory, Listing, ListingChannel, ListingStatus, SellerProfile, User
+from app.models import (
+    AccountStatus,
+    FoodCategory,
+    Listing,
+    ListingChannel,
+    ListingStatus,
+    SellerProfile,
+    User,
+)
 
 discount = 1 - Listing.discounted_price / Listing.original_price
 SORTS = {
