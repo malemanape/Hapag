@@ -21,10 +21,10 @@ def compress(data: bytes, max_side: int = MAX_SIDE) -> bytes:
     """Return the photo as a WebP no larger than `max_side` px on its longest side."""
     try:
         with Image.open(io.BytesIO(data)) as img:
-            img = ImageOps.exif_transpose(img)  # respect the phone's rotation
-            img.thumbnail((max_side, max_side))
+            oriented = ImageOps.exif_transpose(img)  # respect the phone's rotation
+            oriented.thumbnail((max_side, max_side))
             out = io.BytesIO()
-            img.convert("RGB").save(out, "WEBP", quality=80, method=4)
+            oriented.convert("RGB").save(out, "WEBP", quality=80, method=4)
             return out.getvalue()
     except (UnidentifiedImageError, Image.DecompressionBombError, OSError) as exc:
         raise HTTPException(

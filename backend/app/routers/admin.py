@@ -285,6 +285,7 @@ async def active_sessions(db: DB, admin: Admin) -> list[SessionOut]:
             user_id=user.id, username=user.username, role=user.role, last_seen_at=user.last_seen_at
         )
         for user in users
+        if user.last_seen_at is not None
     ]
 
 
