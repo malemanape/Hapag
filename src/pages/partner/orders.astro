@@ -12,7 +12,7 @@ import AppLayout from '../../layouts/AppLayout.astro';
   subtitle="Loading your orders..."
   
 >
-  <div class="toolbar">
+  <div class="order-filter">
     <label for="partner-order-filter">Show orders</label>
     <select class="input" id="partner-order-filter" data-partner-order-filter>
       <option value="all">All orders</option>
@@ -50,3 +50,5 @@ import AppLayout from '../../layouts/AppLayout.astro';
   import { initPartnerOrders } from '../../scripts/partner-orders';
   void initPartnerOrders();
 </script>
+
+<style>.order-filter{display:grid;gap:8px;max-width:320px;margin-bottom:20px}</style>

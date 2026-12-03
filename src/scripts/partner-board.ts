@@ -1,10 +1,10 @@
 import { api, errorMessage } from '../api/client';
 import { watchStock } from '../api/buyer';
 import { currentAccount } from './account-ui';
-import { announce } from './announce';
+import { plural } from './announce';
 import { closeDialog, openDialog } from './dialog';
 import { setupFilters } from './filters';
-import { run, showError } from './request';
+import { run, showError, showSuccess } from './request';
 import { badge, foodCell, td } from './partner-tables';
 import { peso } from '../data/types';
 import type { Listing, FulfillmentType } from '../data/types';
@@ -37,6 +37,8 @@ export async function initPartnerBoard(): Promise<void> {
       (term === '' || (row.dataset.text ?? '').includes(term)),
   });
 
+  document.querySelector('[data-search-submit]')?.addEventListener('click',()=>filters.apply());
+  document.querySelector('[data-search]')?.addEventListener('keydown',event=>{if((event as KeyboardEvent).key==='Enter'){event.preventDefault();filters.apply();}});
   let selected: Listing | null = null;
   let listings: Listing[] = [];
 
@@ -47,7 +49,7 @@ export async function initPartnerBoard(): Promise<void> {
     row.dataset.channel = listing.channel ?? '';
     row.dataset.text = `${listing.name} ${listing.shopName}`.toLowerCase();
     row.dataset.left = String(listing.quantity);
-    row.append(foodCell(listing.name, listing.art));
+    row.append(foodCell(listing.name, listing.art, listing.imageUrl));
     row.append(td('muted', listing.shopName));
     const remaining = td('num', String(listing.quantity));
     remaining.dataset.leftCell = '';
@@ -96,7 +98,7 @@ export async function initPartnerBoard(): Promise<void> {
       listings = await api.partner.surplus();
       tableBody.replaceChildren(...listings.map(makeRow));
       const donations = listings.filter((listing) => listing.channel === 'donation').length;
-      if (subtitle) subtitle.textContent = `${listings.length - donations} offers from shops, ${donations} free donations.`;
+      if (subtitle) subtitle.textContent = `${plural(listings.length - donations, "offer")} from shops, ${plural(donations, "free donation")}.`;
       if (noResults) noResults.textContent = listings.length ? 'No offer matches that. Try another word, or switch the filter to All.' : 'No surplus offers or donations are available right now. Check back when shops post new items.';
       if (loading) loading.hidden = true;
       filters.apply(false);
@@ -134,7 +136,7 @@ export async function initPartnerBoard(): Promise<void> {
     if (message) message.textContent = donation ? 'This is a free donation from the shop.' : '';
     if (confirm) confirm.textContent = donation ? 'Claim' : 'Buy';
     if (quantityInput) { quantityInput.max = String(listing.quantity); quantityInput.value = '1'; }
-    if (quantityHint) quantityHint.textContent = `Up to ${listing.quantity}.`;
+    if (quantityHint) quantityHint.textContent = `Up to ${Math.min(listing.quantity, 10_000)}.`;
     const pickup = listing.allowsPickup ?? true;
     const delivery = Boolean(listing.allowsDelivery);
     if (pickupRadio) { pickupRadio.disabled = !pickup; pickupRadio.checked = pickup; }
@@ -148,7 +150,7 @@ export async function initPartnerBoard(): Promise<void> {
   form?.addEventListener('input', updateTotal);
   form?.addEventListener('submit', async (event) => {
     event.preventDefault();
-    if (!selected) return;
+    if (!selected || confirm?.disabled) return;
     const listing = selected;
     const quantity = Number(quantityInput?.value);
     if (!Number.isInteger(quantity) || quantity < 1 || quantity > listing.quantity) {
@@ -169,7 +171,7 @@ export async function initPartnerBoard(): Promise<void> {
       : api.partner.buy(listing.id, input));
     if (!order) return;
     closeDialog();
-    announce(`${listing.channel === 'donation' ? 'Claimed' : 'Bought'} ${quantity} × ${listing.name}. Check My Orders.`);
+    showSuccess(`${listing.channel === 'donation' ? 'Claimed' : 'Bought'} ${quantity} × ${listing.name}. Check My Orders.`);
     await refreshList();
   });
 
@@ -190,8 +192,8 @@ export async function initPartnerBoard(): Promise<void> {
         filters.apply(false);
       }
       if (selected?.id === listing.id && quantityInput) {
-        quantityInput.max = String(Math.min(listing.quantity, 100));
-        if (quantityHint) quantityHint.textContent = `Up to ${listing.quantity}.`;
+        quantityInput.max = String(Math.min(listing.quantity, 10_000));
+        if (quantityHint) quantityHint.textContent = `Up to ${Math.min(listing.quantity, 10_000)}.`;
         updateTotal();
       }
     });

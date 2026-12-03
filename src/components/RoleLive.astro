@@ -1,0 +1,56 @@
+---
+interface Props { role: 'seller'|'admin'; screen: string }
+const {role,screen}=Astro.props;
+---
+<section data-role-live={role} data-screen={screen} class="role-live">
+  <p data-role-status role="status" aria-live="polite" class="live-loading">Loading account data…</p>
+  <div data-role-content></div>
+</section>
+<script>
+  import { initRoleLive } from '../scripts/role-live';
+  void initRoleLive();
+</script>
+<style is:global>
+.role-live [data-role-content]{display:grid;gap:20px;min-width:0}
+.role-live .rl-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,230px),1fr));gap:16px}
+.role-live .rl-card{display:grid;gap:10px;align-content:start;min-width:0;overflow-wrap:anywhere}
+.role-live .rl-card img{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:14px}
+.role-live .rl-actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.role-live .rl-form{display:grid;gap:16px;max-width:800px}
+.role-live .rl-form label{display:grid;gap:6px;min-width:0}
+.role-live .rl-form label:has(input[type=checkbox]){display:flex;align-items:center;gap:8px}
+.role-live .rl-form input:not([type=checkbox]),.role-live .rl-form select,.role-live .rl-form textarea{width:100%;min-width:0}
+.role-live .rl-table{overflow-x:auto;max-width:100%}
+.role-live .rl-table table{width:100%;border-collapse:separate;border-spacing:0 8px;min-width:520px}
+.role-live .rl-table th,.role-live .rl-table td{text-align:left;padding:12px;background:var(--s3);vertical-align:middle;overflow-wrap:anywhere}
+.role-live .rl-table th:first-child,.role-live .rl-table td:first-child{border-radius:12px 0 0 12px}
+.role-live .rl-table th:last-child,.role-live .rl-table td:last-child{border-radius:0 12px 12px 0}
+.role-live .rl-stat strong{font-size:var(--fs-h1);display:block}
+.role-live .rl-empty{padding:36px 20px;text-align:center;display:grid;gap:10px;justify-items:center;grid-column:1/-1}
+.role-live .rl-bar{height:12px;background:var(--s4);border-radius:20px;overflow:hidden}.role-live .rl-bar span{display:block;height:100%;background:var(--brick);border-radius:20px}
+.role-live .rl-filters{display:flex;gap:12px;flex-wrap:wrap;align-items:center}.role-live .rl-filters input,.role-live .rl-filters select{width:auto;max-width:100%}
+.role-live [data-role-status]:not([hidden]){margin-bottom:16px}.role-live .rl-heading{font-size:var(--fs-h2);font-weight:700}
+
+.role-live .rl-wizard-layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(220px,320px);gap:20px;align-items:start}
+.role-live .rl-wizard-layout>form{max-width:none;min-width:0}.role-live .rl-wizard-layout>section{position:sticky;top:16px}
+.role-live .rl-price{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.role-live .rl-price strong{font-size:1.2rem}
+.role-live .rl-table input[name=code]{width:125px;max-width:100%}
+@media(max-width:1199px){.role-live .rl-wizard-layout{grid-template-columns:minmax(0,1fr)}.role-live .rl-wizard-layout>section{position:static}}
+
+.role-live .rl-toggle-field{display:inline-flex!important;gap:10px!important;align-items:center;justify-self:start;cursor:pointer;min-height:44px;flex-direction:row-reverse}
+.role-live input.rl-toggle{appearance:none;position:relative;width:44px!important;height:24px!important;min-width:44px;padding:0;margin:0;border:1px solid var(--muted);border-radius:20px;background:var(--s4);cursor:pointer;flex:none}
+.role-live input.rl-toggle::after{content:"";position:absolute;top:3px;left:3px;width:16px;height:16px;border-radius:50%;background:var(--text);transition:transform .15s}
+.role-live input.rl-toggle:checked{background:var(--brick);border-color:var(--brick)}
+.role-live input.rl-toggle:checked::after{transform:translateX(20px);background:white}
+.role-live input.rl-toggle:focus-visible{outline:2px solid var(--focus);outline-offset:3px}
+.role-live .rl-upload{display:grid;gap:8px;justify-items:start;position:relative}
+.role-live .rl-upload-preview{max-width:240px;width:100%}
+.role-live .rl-upload-preview:empty{display:none}
+.role-live .rl-upload-preview img{width:100%;aspect-ratio:4/3;object-fit:contain;background:var(--s3);border-radius:12px}
+.role-live .rl-upload input.product-file-input{position:absolute;width:1px;height:1px;opacity:0;padding:0;overflow:hidden}
+.role-live .rl-upload:focus-within .upload-action{outline:2px solid var(--focus);outline-offset:3px}
+.role-live .rl-upload .upload-action{display:inline-flex;cursor:pointer;justify-self:start}
+.role-live .rl-revenue-row{display:grid;grid-template-columns:100px minmax(40px,1fr) 100px 75px;gap:12px;align-items:center}
+.role-live .rl-revenue-row strong{text-align:right;white-space:nowrap}
+@media(max-width:600px){.role-live .rl-revenue-row{grid-template-columns:90px minmax(0,1fr) 85px}.role-live .rl-revenue-row .muted{grid-column:2/4;text-align:right;font-size:var(--fs-sm)}}
+</style>

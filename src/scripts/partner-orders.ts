@@ -1,7 +1,8 @@
 import { api, errorMessage } from '../api/client';
 import { currentAccount } from './account-ui';
-import { announce } from './announce';
-import { run } from './request';
+import { plural } from './announce';
+import { run, showSuccess } from './request';
+import { confirmAction } from './confirm-action';
 import { badge, foodCell, td } from './partner-tables';
 import { peso } from '../data/types';
 import type { Order } from '../data/types';
@@ -40,14 +41,14 @@ export async function initPartnerOrders(): Promise<void> {
       (selected === 'received' && received(order) && order.distributionStatus !== 'distributed') ||
       (selected === 'pending' && !received(order) && order.status !== 'cancelled'));
     tableBody?.replaceChildren(...visible.map(renderRow));
-    if (status) { status.textContent = visible.length ? '' : 'No orders in this category.'; status.hidden = visible.length > 0; }
+    if (status) { status.textContent = visible.length ? '' : 'No orders in this category.'; status.hidden = visible.length > 0; status.classList.toggle('live-empty-state',!visible.length); }
   };
   filter?.addEventListener('change', apply);
 
   function renderRow(order: Order): HTMLTableRowElement {
     const row = document.createElement('tr');
     row.dataset.order = order.id;
-    row.append(foodCell(order.foodName, order.art));
+    row.append(foodCell(order.foodName, order.art, order.imageUrl));
     row.append(td('muted', order.shopName));
     row.append(td('num', String(order.quantity)));
     const paid = td('num');
@@ -57,7 +58,7 @@ export async function initPartnerOrders(): Promise<void> {
     row.append(paid);
     row.append(td('muted small', order.fulfillmentType === 'delivery'
       ? `Delivery to ${order.deliveryAddress ?? 'your address'}`
-      : `Pickup at ${order.pickupLocation}`));
+      : `Pickup at ${order.pickupLocation}${order.pickupCode ? ` · Code: ${order.pickupCode}` : ""}`));
     const state = td();
     const p = progress(order);
     state.append(badge(p.label, p.tone));
@@ -89,7 +90,7 @@ export async function initPartnerOrders(): Promise<void> {
       orders = await api.partner.orders();
       apply();
       const pending = orders.filter((order) => order.distributionStatus !== 'distributed' && order.status !== 'cancelled').length;
-      if (subtitle) subtitle.textContent = `${pending} orders still to hand out to the people you serve.`;
+      if (subtitle) subtitle.textContent = `${plural(pending, "order")} still to hand out to the people you serve.`;
 
     } catch (error) {
       if (status) status.textContent = `Could not load orders: ${errorMessage(error)}`;
@@ -100,10 +101,11 @@ export async function initPartnerOrders(): Promise<void> {
     const button = (event.target as HTMLElement).closest<HTMLButtonElement>('[data-distribute]');
     if (!button) return;
     const id = button.dataset.distribute ?? '';
+    if (!(await confirmAction('Confirm that this food has reached the people you serve.', 'Mark distributed', 'Confirm distribution?'))) return;
     const result = await run(button, () => api.partner.markDistributed(id));
     if (!result) return;
     const food = orders.find((order) => order.id === id)?.foodName ?? 'Order';
-    announce(`${food} marked as distributed.`);
+    showSuccess(`${food} marked as distributed.`);
     await refreshOrders();
   });
 

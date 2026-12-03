@@ -1,11 +1,34 @@
 /** The backend responds with camelCase JSON, but its shapes differ from the UI models. */
-import type { FoodArt, FoodCategory, Listing, Order, PartnerProfile, ShopProfile } from '../data/types';
+import type {
+  FoodArt,
+  FoodCategory,
+  Listing,
+  Order,
+  PartnerProfile,
+  ShopProfile,
+} from "../data/types";
 
 const validArt = new Set<string>([
-  'pandesal-ube', 'pandesal-plain', 'croissant', 'empanada', 'strawberry-cup',
-  'cake-slice', 'cheese-roll', 'monay', 'ensaymada', 'mystery',
+  "pandesal-ube",
+  "pandesal-plain",
+  "croissant",
+  "empanada",
+  "strawberry-cup",
+  "cake-slice",
+  "cheese-roll",
+  "monay",
+  "ensaymada",
+  "mystery",
 ]);
-const validCategories = new Set<string>(['bread', 'pastries', 'savory', 'cakes', 'fruit-cups', 'groceries', 'other']);
+const validCategories = new Set<string>([
+  "bread",
+  "pastries",
+  "savory",
+  "cakes",
+  "fruit-cups",
+  "groceries",
+  "other",
+]);
 
 const asMoney = (value: string | number | null | undefined): number => {
   const parsed = Number(value ?? 0);
@@ -13,19 +36,29 @@ const asMoney = (value: string | number | null | undefined): number => {
 };
 
 const foodArt = (art: string | null | undefined): FoodArt =>
-  art && validArt.has(art) ? art as FoodArt : 'mystery';
+  art && validArt.has(art) ? (art as FoodArt) : "mystery";
 
 const expiryLabel = (iso: string) => {
   const date = new Date(iso);
   return Number.isNaN(date.valueOf())
-    ? 'Unknown'
-    : new Intl.DateTimeFormat('en-PH', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }).format(date);
+    ? "Unknown"
+    : new Intl.DateTimeFormat("en-PH", {
+        timeZone: "Asia/Manila",
+        month: "short",
+        day: "numeric",
+        hour: "numeric",
+        minute: "2-digit",
+      }).format(date);
 };
 
 export interface BackendListing {
   id: string;
   sellerId: string;
   shopName: string;
+  shopLogoUrl?: string | null;
+  shopDescription?: string | null;
+  shopAddress?: string | null;
+  shopBusinessType?: string | null;
   name: string;
   description: string;
   category: string;
@@ -64,6 +97,7 @@ export interface BackendOrder {
   deliveryStatus: string | null;
   distributionStatus: string | null;
   pickedUpAt?: string | null;
+  pickupCode?: string;
 }
 
 export interface BackendUser {
@@ -71,8 +105,8 @@ export interface BackendUser {
   email: string;
   username: string;
   fullName: string;
-  role: 'buyer' | 'seller' | 'partner' | 'admin';
-  status: 'active' | 'pending' | 'declined' | 'banned';
+  role: "buyer" | "seller" | "partner" | "admin";
+  status: "active" | "pending" | "declined" | "banned";
   partnerProfile?: PartnerProfile | null;
   sellerProfile?: {
     businessName: string;
@@ -91,8 +125,11 @@ export function listingFromBackend(data: BackendListing): Listing {
     shopName: data.shopName,
     name: data.name,
     description: data.description,
-    category: validCategories.has(data.category) ? data.category as FoodCategory : 'savory',
+    category: validCategories.has(data.category)
+      ? (data.category as FoodCategory)
+      : "savory",
     art: foodArt(data.art),
+    imageUrl: data.imageUrl,
     originalPrice: asMoney(data.originalPrice),
     discountedPrice: asMoney(data.discountedPrice),
     quantity: data.quantity,
@@ -100,11 +137,24 @@ export function listingFromBackend(data: BackendListing): Listing {
     expiresAt: data.expiresAt,
     expiryLabel: expiryLabel(data.expiresAt),
     pickupLocation: data.pickupLocation,
-    status: data.status === 'sold-out' ? 'sold' : data.status === 'active' ? 'active' : 'expired',
+    status:
+      data.status === "sold-out"
+        ? "sold"
+        : data.status === "active"
+          ? "active"
+          : data.status === "withdrawn" || data.status === "removed"
+            ? "withdrawn"
+            : "expired",
     allowsPickup: data.allowsPickup,
     allowsDelivery: data.allowsDelivery,
-    deliveryFee: data.deliveryFee == null ? undefined : asMoney(data.deliveryFee),
-    channel: data.channel === 'donation' ? 'donation' : data.channel === 'partner-offer' ? 'partner-offer' : 'marketplace',
+    deliveryFee:
+      data.deliveryFee == null ? undefined : asMoney(data.deliveryFee),
+    channel:
+      data.channel === "donation"
+        ? "donation"
+        : data.channel === "partner-offer"
+          ? "partner-offer"
+          : "marketplace",
     flagged: data.flagged,
   };
 }
@@ -113,41 +163,62 @@ export function orderFromBackend(data: BackendOrder): Order {
   return {
     id: data.id,
     listingId: data.listingId,
-    buyerUsername: '',
+    buyerUsername: "",
     foodName: data.foodName,
     shopName: data.shopName,
     art: foodArt(data.art),
+    imageUrl: data.imageUrl,
     quantity: data.quantity,
     total: asMoney(data.total),
     pickupLocation: data.pickupLocation,
     expiryLabel: expiryLabel(data.expiresAt),
     expiringSoon: Date.parse(data.expiresAt) - Date.now() < 24 * 60 * 60 * 1000,
-    status: data.status === 'picked-up' || data.status === 'delivered' || data.status === 'cancelled' ? data.status : data.status === 'ready' ? 'ready' : 'reserved',
-    orderType: data.orderType === 'donation' ? 'donation' : data.orderType === 'partner-purchase' ? 'partner-purchase' : 'sale',
-    fulfillmentType: data.fulfillmentType === 'delivery' ? 'delivery' : 'pickup',
+    status:
+      data.status === "picked-up" ||
+      data.status === "delivered" ||
+      data.status === "cancelled"
+        ? data.status
+        : data.status === "ready"
+          ? "ready"
+          : "reserved",
+    orderType:
+      data.orderType === "donation"
+        ? "donation"
+        : data.orderType === "partner-purchase"
+          ? "partner-purchase"
+          : "sale",
+    fulfillmentType:
+      data.fulfillmentType === "delivery" ? "delivery" : "pickup",
     deliveryAddress: data.deliveryAddress ?? undefined,
-    deliveryFee: data.deliveryFee == null ? undefined : asMoney(data.deliveryFee),
-    deliveryStatus: data.deliveryStatus as Order['deliveryStatus'] ?? undefined,
-    distributionStatus: data.distributionStatus === 'distributed' ? 'distributed' : 'pending',
+    deliveryFee:
+      data.deliveryFee == null ? undefined : asMoney(data.deliveryFee),
+    deliveryStatus:
+      (data.deliveryStatus as Order["deliveryStatus"]) ?? undefined,
+    distributionStatus:
+      data.distributionStatus === "distributed" ? "distributed" : "pending",
     pickedUpAt: data.pickedUpAt ?? undefined,
+    pickupCode: data.pickupCode,
   };
 }
 
 export function partnerProfileFromUser(data: BackendUser): PartnerProfile {
-  if (data.role !== 'partner' || !data.partnerProfile) {
-    throw { status: 403, message: 'No organization profile was found on this account.' };
+  if (data.role !== "partner" || !data.partnerProfile) {
+    throw {
+      status: 403,
+      message: "No organization profile was found on this account.",
+    };
   }
   return data.partnerProfile;
 }
 
 export function shopProfileFromUser(data: BackendUser): ShopProfile {
   const profile = data.sellerProfile;
-  if (data.role !== 'seller' || !profile) {
-    throw { status: 403, message: 'No seller profile found on this account.' };
+  if (data.role !== "seller" || !profile) {
+    throw { status: 403, message: "No seller profile found on this account." };
   }
   return {
     shopName: profile.businessName,
-    description: profile.description ?? '',
+    description: profile.description ?? "",
     location: profile.businessAddress,
     tags: [], // Shop tags have no matching field in the current backend schema.
     logoUrl: profile.logoUrl ?? undefined,

@@ -15,21 +15,21 @@ export function badge(label: string, tone: string): HTMLElement {
   return element;
 }
 
-export function foodCell(name: string, art: FoodArt): HTMLTableCellElement {
+export function foodCell(name: string, _art: FoodArt, imageUrl?: string | null): HTMLTableCellElement {
   const cell = td('name');
   const wrap = document.createElement('span');
   wrap.className = 'food-cell';
   const thumb = document.createElement('span');
   thumb.className = 'food-thumb';
   const img = document.createElement('img');
-  img.src = `/photos/480/${art}.jpg`;
+  if (imageUrl && /^https?:\/\//i.test(imageUrl)) img.src = imageUrl;
   img.alt = '';
   img.loading = 'lazy';
   img.decoding = 'async';
   img.style.width = '100%';
   img.style.height = '100%';
   img.style.objectFit = 'cover';
-  thumb.append(img);
+  if (img.hasAttribute("src")) thumb.append(img); else thumb.textContent = "—";
   wrap.append(thumb, document.createTextNode(name));
   cell.append(wrap);
   return cell;

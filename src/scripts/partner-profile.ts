@@ -21,7 +21,7 @@ export async function initPartnerProfile(): Promise<void> {
     set('address', profile.address);
     set('accreditationUrl', profile.accreditationUrl ?? '');
     if (subtitle) subtitle.textContent = profile.verifiedAt
-      ? `Verified by an administrator on ${new Date(profile.verifiedAt).toLocaleDateString('en-PH')}.`
+      ? `Verified by an administrator on ${new Date(profile.verifiedAt).toLocaleDateString('en-PH',{timeZone:'Asia/Manila'})}.`
       : 'Waiting for an administrator to verify your organization.';
   };
 

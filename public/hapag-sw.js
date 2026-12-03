@@ -1,5 +1,5 @@
 // Cache only public, static resources. Never cache API, login or recovery responses.
-const CACHE = 'hapag-public-v2';
+const CACHE = 'hapag-public-v5';
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(CACHE).then(cache => cache.add('/offline.html')).then(() => self.skipWaiting()));
 });

@@ -30,8 +30,7 @@ export async function currentAccount(): Promise<BackendUser> {
 export async function signOut(): Promise<void> {
   leaving = true; clearCache();
   document.querySelector<HTMLElement>('[data-required-role]')?.setAttribute('hidden','');
-  await supabase.auth.signOut({scope:'local'});
-  window.location.assign('/login');
+  try { await supabase.auth.signOut({scope:'local'}); } finally { window.location.assign('/login'); }
 }
 
 const homeFor: Record<Role, string> = {
@@ -40,6 +39,7 @@ const homeFor: Record<Role, string> = {
 
 export async function requireRole(role: Role): Promise<BackendUser> {
   const user = await currentAccount();
+  if (user.status === "banned") throw {status:403,message:"This account has been suspended."};
   if (user.status !== 'active') {
     throw { status: 403, message: 'Your account needs administrator approval before you can use this page.' };
   }
@@ -91,7 +91,7 @@ export async function initAccountUi(): Promise<void> {
     try {
       const cached = JSON.parse(sessionStorage.getItem('hapag-verified-account') ?? 'null');
       if (cached?.id === session.user.id && cached.role === required &&
-          Date.now() - cached.at < 60_000) {
+          Date.now() - cached.at < 5 * 60_000) {
         setAccountName(cached.username);
         app.hidden = false;
         if (loading) loading.hidden = true;
@@ -118,14 +118,17 @@ export async function initAccountUi(): Promise<void> {
       return;
     }
     if (loading) {
-      const message = (error as { message?: string })?.message;
-      loading.textContent = message || 'Cannot load your account. Please refresh or sign in again.';
-      if (!loading.querySelector('a')) {
-        const link = document.createElement('a');
-        link.href = '/login';
-        link.textContent = ' Go to login';
-        loading.append(link);
-      }
+      const message = (error as { message?: string })?.message || "Cannot load your account. Please refresh or sign in again.";
+      const suspended = /suspend|banned/i.test(message);
+      const card = document.createElement("section"); card.className="panel auth-access-card";
+      const icon = document.createElement("span"); icon.className="auth-access-icon"; icon.textContent="!"; icon.setAttribute("aria-hidden","true");
+      const heading=document.createElement("h1"); heading.textContent=suspended ? "Account suspended" : "Account access unavailable";
+      const text=document.createElement("p"); text.textContent=suspended ? "Your account has been suspended by an administrator. Contact the Hapag team if you believe this is a mistake." : message;
+      const login=document.createElement("a"); login.href="/login"; login.className="btn btn-primary"; login.textContent="← Back to login";
+      login.addEventListener("click",e=>{e.preventDefault();void signOut();});
+      card.append(icon,heading,text,login);
+      if (!suspended && code !== 403) {const retry=document.createElement("button"); retry.type="button"; retry.className="btn"; retry.textContent="Try again"; retry.onclick=()=>location.reload(); card.append(retry);}
+      loading.replaceChildren(card); loading.setAttribute("role","alert");
     }
   }
 }
@@ -147,7 +150,7 @@ function startIdleWarning(userId: string): void {
   const stay = document.createElement('button'); stay.type = 'button'; stay.className = 'btn btn-primary'; stay.textContent = 'Stay signed in';
   const leave = document.createElement('button'); leave.type = 'button'; leave.className = 'btn'; leave.textContent = 'Sign out';
   title.id = 'idle-dialog-title'; dialog.setAttribute('aria-labelledby', title.id);
-  dialog.append(title, message, stay, leave); document.body.append(dialog);
+  const buttons=document.createElement("div"); buttons.style.cssText="display:flex;flex-wrap:wrap;gap:12px;margin-top:16px"; buttons.append(stay,leave);message.style.marginTop="8px";dialog.append(title, message, buttons); document.body.append(dialog);
   const reset = () => { last = Date.now(); remember(); };
   stay.onclick = () => { reset(); dialog.close(); };
   leave.onclick = () => void signOut();

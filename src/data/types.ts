@@ -82,6 +82,7 @@ export interface Listing {
   description: string;
   category: FoodCategory;
   art: FoodArt;
+  imageUrl?: string | null;
   originalPrice: number;
   discountedPrice: number;
   quantity: number;
@@ -107,8 +108,10 @@ export interface Order {
   id: string;
   listingId: string;
   buyerUsername: string;
+  pickupCode?: string;
   foodName: string;
   art: FoodArt;
+  imageUrl?: string | null;
   shopName: string;
   quantity: number;
   total: number;
@@ -135,6 +138,7 @@ export interface CartLine {
   pickupLocation: string;
   foodName: string;
   art: FoodArt;
+  imageUrl?: string | null;
   quantity: number;
   unitPrice: number;
   originalUnitPrice: number;

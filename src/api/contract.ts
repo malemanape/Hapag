@@ -5,20 +5,14 @@
  * method, path, request body and response. docs/api-contract.md describes the
  * same endpoints for the backend team. Change both together.
  */
+import type { Listing, FulfillmentType } from "../data/types";
+import type { BackendListing, BackendUser, BackendOrder } from "./partner-data";
 import type {
-  AccountDecision,
-  AppNotification,
-  Listing,
-  ListingStatus,
-  FulfillmentType,
-  Order,
-  PendingAccount,
-  Review,
-  SaleRecord,
-  Session,
-  ShopProfile,
-  User,
-} from '../data/types';
+  LiveNotification,
+  LiveReview,
+  LiveOrder,
+  Checkout,
+} from "./buyer";
 
 export interface ApiError {
   status: number;
@@ -28,16 +22,17 @@ export interface ApiError {
 /** Fields a seller sends to create or edit a listing. */
 export interface ListingInput {
   name: string;
-  description?: string;
-  category: Listing['category'];
+  description: string;
+  category: Listing["category"];
   quantity: number;
   originalPrice: number;
   discountedPrice: number;
-  /** ISO local date-time, e.g. "2026-11-05T18:00". */
+  /** ISO 8601 date-time with an offset, e.g. "2026-12-03T18:00:00+08:00". */
   expiresAt: string;
   pickupLocation: string;
-  /** Id of a photo uploaded through POST /photos. */
-  photoId?: string;
+  allowsPickup: boolean;
+  allowsDelivery: boolean;
+  deliveryFee: number | null;
 }
 
 /** What a partner sends to buy surplus or claim a donation. */
@@ -50,7 +45,7 @@ export interface PartnerOrderInput {
 
 /** A buyer's Shop preferences (GET/PUT /me/preferences). */
 export interface BuyerPreferences {
-  favouriteCategories: Listing['category'][];
+  favouriteCategories: Listing["category"][];
   /** Peso amounts; the backend sends decimals as strings. */
   minPrice: string | null;
   maxPrice: string | null;
@@ -63,54 +58,94 @@ export interface ReviewInput {
   comment: string;
 }
 
+/** Actual wire contracts, not the old demo UI model. See backend/app/schemas for full definitions. */
 export interface Endpoints {
-  // Seller
-  'GET /listings/mine': { response: Listing[] };
-  'POST /listings': { body: ListingInput; response: Listing };
-  'PATCH /listings/:id': { body: Partial<ListingInput>; response: Listing };
-  'POST /listings/:id/status': { body: { status: Extract<ListingStatus, 'sold' | 'withdrawn'> }; response: Listing };
-  'DELETE /listings/:id': { response: null };
-  'GET /orders/mine': { response: Order[] };
-  'POST /orders/:id/ready': { response: Order };
-  'GET /seller/sales': { response: SaleRecord[] };
-  'GET /seller/reviews': { response: Review[] };
-  'GET /me': { response: ShopProfile };
-  'PATCH /me': { body: Partial<Omit<ShopProfile, 'logoUrl'>>; response: ShopProfile };
-  /** multipart/form-data with a "file" field (JPEG, PNG or WebP, up to 2 MB). */
-  'POST /me/logo': { body: FormData; response: { logoUrl: string } };
-
-  // Buyer
-  'POST /orders/:orderId/review': { body: ReviewInput; response: Review };
-  'GET /me/preferences': { response: BuyerPreferences };
-  'PUT /me/preferences': { body: BuyerPreferences; response: BuyerPreferences };
-  /** "Picked for you": marketplace listings that fit the preferences. */
-  'GET /me/recommendations': { response: Listing[] };
-
-  // Partner
-  'GET /partners/surplus': { response: { items: Listing[]; total: number; limit: number; offset: number } };
-  'GET /partners/orders': { response: Order[] };
-  'POST /partners/surplus/:id/buy': { body: PartnerOrderInput; response: Order };
-  'POST /partners/surplus/:id/claim': { body: PartnerOrderInput; response: Order };
-  'POST /partners/orders/:id/distributed': { response: Order };
-  'POST /listings/:id/offer-to-partners': {
-    body: { channel: 'partner-offer' | 'donation'; partnerPrice?: number };
-    response: Listing;
+  "GET /listings/mine": { response: BackendListing[] };
+  "GET /listings": {
+    response: {
+      items: BackendListing[];
+      total: number;
+      limit: number;
+      offset: number;
+    };
   };
-
-  // Administrator
-  'GET /admin/users': { response: User[] };
-  'POST /admin/users/:userId/ban': { response: User };
-  'POST /admin/users/:userId/unban': { response: User };
-  'GET /admin/approvals': { response: PendingAccount[] };
-  'POST /admin/approvals/:id': { body: { decision: 'approved' | 'declined' }; response: AccountDecision };
-  'GET /admin/decisions': { response: AccountDecision[] };
-  'GET /admin/listings': { response: Listing[] };
-  'POST /admin/listings/:id/flag': { response: Listing };
-  'DELETE /admin/listings/:id': { response: null };
-  'GET /admin/sessions': { response: Session[] };
-
-  // Everyone signed in
-  'GET /notifications': { response: AppNotification[] };
-  'POST /notifications/:id/read': { response: null };
-  'POST /notifications/read-all': { response: null };
+  "GET /listings/:id": { response: BackendListing };
+  "POST /listings": { body: ListingInput; response: BackendListing };
+  "PATCH /listings/:id": {
+    body: Partial<ListingInput>;
+    response: BackendListing;
+  };
+  "POST /listings/:id/status": {
+    body: { status: "active" | "sold-out" | "withdrawn" };
+    response: BackendListing;
+  };
+  "POST /listings/:id/image": { body: FormData; response: BackendListing };
+  "DELETE /listings/:id": { response: null };
+  "GET /orders/mine": { response: LiveOrder[] };
+  "POST /orders/checkout": { body: Checkout; response: LiveOrder[] };
+  "POST /orders/:id/ready": { response: BackendOrder };
+  "POST /orders/:id/picked-up": {
+    body: { code: string };
+    response: BackendOrder;
+  };
+  "POST /orders/:id/delivery": {
+    body: { status: "out-for-delivery" | "delivered" };
+    response: BackendOrder;
+  };
+  "GET /me": { response: BackendUser };
+  "POST /me/logo": { body: FormData; response: { logoUrl: string } };
+  "POST /orders/:id/review": {
+    body: { rating: number; comment: string };
+    response: LiveReview;
+  };
+  "GET /me/preferences": { response: BuyerPreferences };
+  "PUT /me/preferences": { body: BuyerPreferences; response: BuyerPreferences };
+  "GET /me/recommendations": { response: BackendListing[] };
+  "GET /partners/surplus": {
+    response: {
+      items: BackendListing[];
+      total: number;
+      limit: number;
+      offset: number;
+    };
+  };
+  "GET /partners/orders": { response: BackendOrder[] };
+  "POST /partners/surplus/:id/buy": {
+    body: PartnerOrderInput;
+    response: BackendOrder;
+  };
+  "POST /partners/surplus/:id/claim": {
+    body: PartnerOrderInput;
+    response: BackendOrder;
+  };
+  "POST /partners/orders/:id/distributed": { response: BackendOrder };
+  "POST /listings/:id/offer-to-partners": {
+    body: { channel: "partner-offer" | "donation"; partnerPrice?: number };
+    response: BackendListing;
+  };
+  "GET /admin/users": { response: BackendUser[] };
+  "GET /admin/approvals": { response: BackendUser[] };
+  "POST /admin/approvals/:id": {
+    body: { decision: "approved" | "declined"; reason?: string };
+    response: BackendUser;
+  };
+  "POST /admin/users/:id/ban": { response: BackendUser };
+  "POST /admin/users/:id/unban": { response: BackendUser };
+  "GET /admin/listings": {
+    response: (BackendListing & { flagReason: string | null })[];
+  };
+  "POST /admin/listings/:id/flag": { response: BackendListing };
+  "POST /admin/listings/:id/unflag": { response: BackendListing };
+  "DELETE /admin/listings/:id": { response: null };
+  "GET /admin/sessions": {
+    response: {
+      userId: string;
+      username: string;
+      role: string;
+      lastSeenAt: string;
+    }[];
+  };
+  "GET /notifications": { response: LiveNotification[] };
+  "POST /notifications/:id/read": { response: null };
+  "POST /notifications/read-all": { response: null };
 }

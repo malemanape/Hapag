@@ -4,7 +4,7 @@ import AuthLayout from '../layouts/AuthLayout.astro';
 <AuthLayout title="Confirm email" headline="Welcome to the table." lede="Confirm your email and finish setting up your Hapag account.">
   <section class="auth-result">
     <h2 data-heading>Email confirmation</h2>
-    <p data-status role="status" aria-live="polite">Checking your confirmation link…</p>
+    <p data-status class="live-loading" role="status" aria-live="polite">Checking your confirmation link…</p>
     <a class="btn btn-primary btn-block" href="/login" data-back hidden>Go to sign in</a>
     <a class="auth-link" href="/register" data-retry hidden>Return to registration</a>
   </section>
@@ -28,9 +28,10 @@ import AuthLayout from '../layouts/AuthLayout.astro';
       status.textContent = account.status === 'active' ? 'Your account is ready. Sign in to start using Hapag.' : account.status === 'pending' ? 'Your email is verified and your account is waiting for administrator approval. You can sign in to check your approval status.' : 'Your email is verified. Your account is not currently active. Contact the Hapag team for assistance.';
       status.dataset.state = 'success';
     } catch(error) {
-      heading.textContent = verified ? 'Email verified — setup incomplete' : 'Confirmation unsuccessful';
+      heading.textContent = verified ? 'Email verified — check account status' : 'Confirmation unsuccessful';
       status.textContent = authMessage(error); status.dataset.state = 'error'; retry.hidden = verified;
     } finally {
+      status.classList.remove("live-loading");
       if (verified) await endLocalSession().catch(()=>{});
       back.hidden = false;
     }

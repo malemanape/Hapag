@@ -27,6 +27,7 @@ from sqlalchemy.orm import lazyload
 
 from app.core.config import get_settings
 from app.models import (
+    AccountStatus,
     DeliveryStatus,
     DistributionStatus,
     FulfillmentType,
@@ -139,6 +140,9 @@ async def _reserve(
         raise HTTPException(status.HTTP_409_CONFLICT, f"{listing.name} has expired.")
     if listing.seller_id == buyer.id:
         raise HTTPException(status.HTTP_400_BAD_REQUEST, "You can't buy your own listing.")
+    seller = await db.get(User, listing.seller_id)
+    if seller is None or seller.status != AccountStatus.active:
+        raise HTTPException(status.HTTP_409_CONFLICT, "This shop is not currently available.")
     _check_channel(listing, order_type)
     _check_fulfillment(listing, fulfillment)
     if quantity > listing.quantity_available:
@@ -196,7 +200,6 @@ async def _reserve(
         )
     )
 
-    seller = await db.get(User, listing.seller_id)
     if delivering:
         how = f"It will be delivered to {order.delivery_address}. "
     elif order_type != OrderType.sale:
@@ -283,6 +286,11 @@ async def checkout(db: AsyncSession, buyer: User, data: CheckoutIn) -> list[tupl
     wanted: dict[uuid.UUID, int] = {}
     for line in data.items:
         wanted[line.listing_id] = wanted.get(line.listing_id, 0) + line.quantity
+
+    if any(quantity > 100 for quantity in wanted.values()):
+        raise HTTPException(
+            status.HTTP_422_UNPROCESSABLE_ENTITY, "Maximum 100 units per listing per order."
+        )
 
     listings = await lock_listings(db, list(wanted))
     if len(listings) != len(wanted):
@@ -457,10 +465,15 @@ async def mark_distributed(db: AsyncSession, partner: User, order_id: uuid.UUID)
 async def _cancel_and_restock(db: AsyncSession, order: Order) -> Listing:
     """Cancel a locked order, refund its payment and put the quantity back on the listing."""
     listing = (await lock_listings(db, [order.listing_id]))[order.listing_id]
+    was_empty = listing.quantity_available == 0
     listing.quantity_available += order.quantity
     # A seller may have restocked while this was reserved; keep available <= original.
     listing.original_quantity = max(listing.original_quantity, listing.quantity_available)
-    if listing.status == ListingStatus.sold_out and listing.expires_at > datetime.now(timezone.utc):
+    if (
+        was_empty
+        and listing.status == ListingStatus.sold_out
+        and listing.expires_at > datetime.now(timezone.utc)
+    ):
         listing.status = ListingStatus.active
 
     order.status = OrderStatus.cancelled

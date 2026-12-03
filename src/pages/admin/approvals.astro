@@ -40,6 +40,7 @@ import AppLayout from '../../layouts/AppLayout.astro';
   import { requireRole } from '../../scripts/account-ui';
   import { announce } from '../../scripts/announce';
   import { run } from '../../scripts/request';
+  import { confirmAction } from '../../scripts/confirm-action';
 
   // GET /api/admin/approvals returns UserOut records (not the UI's seed-data type).
   interface PendingBackendAccount {
@@ -135,7 +136,7 @@ import AppLayout from '../../layouts/AppLayout.astro';
       button.type = 'button';
       button.setAttribute('aria-label', `${label} ${account.username}`);
       button.addEventListener('click', async () => {
-        const confirmed = window.confirm(`${label} ${account.username} (${roles[account.role] ?? account.role})?`);
+        const confirmed = await confirmAction(`${label} ${account.username} (${roles[account.role] ?? account.role})?`, label, "Account approval", decision === "declined");
         if (!confirmed) return;
         const saved = await run(button, () => api.admin.decide(account.id, decision));
         if (!saved) return;

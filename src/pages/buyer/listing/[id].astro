@@ -1,5 +1,4 @@
 ---
-import { listings } from '../../../data/store';
-export function getStaticPaths() { return listings.map(listing => ({ params: { id: listing.id } })); }
+// Actual listing IDs are fetched dynamically by /buyer/detail?id=... .
+export function getStaticPaths() { return []; }
 ---
-<html lang="en"><head><title>Listing moved</title></head><body><p>Listing moved. <a href="/buyer/shop">Return to the shop</a>.</p></body></html>
