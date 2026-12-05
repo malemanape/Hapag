@@ -3,7 +3,7 @@
 Spec IDs refer to the IT 313 document (v13). Cite the requirement and test case IDs in
 commit and PR messages.
 
-## Role 1 — Project Lead & Head Backend (El Steven D. Cruz)
+## Role 1 — Project Lead & Head Backend (El. Steven D. Cruz)
 
 **Owns:** architecture, API contract, database schema and migrations (including the partner
 profile and order fulfillment fields), login and permissions for all four roles, sessions,
