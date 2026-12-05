@@ -1,9 +1,7 @@
 """Partner Surplus Board: surplus offers and donations (UC-13 to UC-15).
 
-Owners: Role 3 (buying, claiming, offering, distribution) and Role 4 (the screens).
 Buying and claiming go through the same locked reservation as buyer orders
 (services/orders.py), so two partners can't both get the last item.
-Ported from Ethan's backend-updates branch onto the channel model.
 """
 
 import uuid
@@ -53,7 +51,7 @@ async def surplus_board(
 ) -> Page[ListingOut]:
     """Unsold items offered to partners, soonest to expire first (FR-USER-P-4).
 
-    TODO(Role 3): filter by distance from the partner's address.
+    TODO: filter by distance from the partner's address.
     """
     if channel is not None and channel not in _PARTNER_CHANNELS:
         raise HTTPException(status.HTTP_400_BAD_REQUEST, "Pick partner-offer or donation.")

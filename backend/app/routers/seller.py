@@ -1,4 +1,4 @@
-"""The seller's Reviews and Analytics pages. Owner: Role 3."""
+"""The seller's Reviews and Analytics pages."""
 
 from fastapi import APIRouter, Query
 

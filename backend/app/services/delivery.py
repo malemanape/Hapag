@@ -8,7 +8,7 @@ No real courier is called. A delivery order moves through these steps:
     delivered         it reached the customer; the order is finished
 
 The seller moves it along with POST /api/orders/{id}/delivery, standing in for the
-courier's status webhook. Ported from Ethan's backend-updates branch.
+courier's status webhook.
 """
 
 from app.models import DeliveryStatus

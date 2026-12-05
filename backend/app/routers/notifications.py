@@ -1,4 +1,4 @@
-"""In-app notifications (FR-SYS-10, UC-12). Owner: Role 1 (Project Lead)."""
+"""In-app notifications (FR-SYS-10, UC-12)."""
 
 import uuid
 from datetime import datetime, timezone

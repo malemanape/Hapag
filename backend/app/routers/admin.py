@@ -1,4 +1,4 @@
-"""Administrator screens (/admin/*). Owner: Role 1 (Project Lead)."""
+"""Administrator screens (/admin/*)."""
 
 import csv
 import io
