@@ -132,8 +132,6 @@ tests/                 pytest
 | Listings, search, images, orders, payments, live stock, reviews | `routers/listings.py`, `routers/orders.py`, `services/orders.py`, `realtime/` | Role 3, Backend Developer |
 | Tests, CI, deployment | `tests/`, `.github/workflows/`, `render.yaml` | Role 5, QA & DevOps |
 
-Search the code for `TODO(Role N)` to find your next task.
-
 ## Adding an endpoint
 
 Copy the pattern in `routers/listings.py`:
@@ -144,11 +142,12 @@ Copy the pattern in `routers/listings.py`:
    `CurrentUser`), do the work, call `audit.record(...)` for important actions, then `await db.commit()`.
 4. Write a test in `tests/`.
 
-## Status of what's built
+## Tests
 
-| Done and tested without a database | Tested against Postgres | Written, needs testing against Supabase | Still TODO |
-| --- | --- | --- | --- |
-| Token checking, eligibility rules, photo compression, health check, login required on routes | Reserve with row locking (no overselling), whole-cart checkout (all or nothing, no deadlocks), cancel, pickup code, reviews, typo-tolerant search | Profile sign-up, listings CRUD, notifications, admin approvals/bans, photo upload to Storage, wishlist, Redis stock pub/sub | Receipts, moderation, stats, expiry job, seller rating on listing cards |
+`pytest` runs the unit tests for token checking, eligibility rules, photo compression and
+the health check. The Postgres tests cover row locking (no overselling), whole-cart checkout,
+cancelling, pickup codes, reviews, search, admin actions and partner claims. CI runs all of
+them against Postgres 16 on every push.
 
 ### Running the Postgres tests
 

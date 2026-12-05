@@ -1,7 +1,7 @@
 # Team roles
 
-Search the code for `TODO(Role N)` to find what's assigned to you. Spec IDs refer to the
-IT 313 document (v13). Cite the requirement and test case IDs in commit and PR messages.
+Spec IDs refer to the IT 313 document (v13). Cite the requirement and test case IDs in
+commit and PR messages.
 
 ## Role 1 — Project Lead & Head Backend (El Steven D. Cruz)
 
