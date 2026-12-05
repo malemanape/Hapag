@@ -1,4 +1,4 @@
-"""Background tasks. Owner: Role 1 (Project Lead)."""
+"""Background tasks."""
 
 import asyncio
 import logging

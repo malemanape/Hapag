@@ -12,7 +12,7 @@ class Settings(BaseSettings):
     environment: str = "development"
     cors_origins: str = "http://localhost:4321"
 
-    database_url: str = "postgresql+asyncpg://postgres:postgres@localhost:5432/secondserve"
+    database_url: str = "postgresql+asyncpg://postgres:postgres@localhost:5432/hapag"
 
     supabase_url: str = ""
     supabase_jwt_secret: str = ""
@@ -23,7 +23,7 @@ class Settings(BaseSettings):
     redis_url: str = ""
 
     resend_api_key: str = ""
-    email_from: str = "SecondServe <onboarding@resend.dev>"
+    email_from: str = "Hapag <onboarding@resend.dev>"
     celery_enabled: bool = False
     # Shared secret for POST /api/internal/run-jobs (the scheduled GitHub Action).
     # Leave empty to switch the endpoint off.

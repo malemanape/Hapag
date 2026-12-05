@@ -42,7 +42,7 @@ import AppLayout from '../../layouts/AppLayout.astro';
   import { run } from '../../scripts/request';
   import { confirmAction } from '../../scripts/confirm-action';
 
-  // GET /api/admin/approvals returns UserOut records (not the UI's seed-data type).
+  // GET /api/admin/approvals returns the backend's UserOut records.
   interface PendingBackendAccount {
     id: string;
     username: string;
@@ -80,7 +80,7 @@ import AppLayout from '../../layouts/AppLayout.astro';
       summary.replaceChildren(highlight, ' waiting for you.');
     }
 
-    // This page has real counts; replace the demo count on its sidebar link.
+    // Keep the count on this page's sidebar link in step with the list.
     const link = document.querySelector<HTMLAnchorElement>('.sidebar a[href="/admin/approvals"]');
     if (!link) return;
     let badge = link.querySelector<HTMLElement>('.nav-count');
@@ -159,7 +159,7 @@ import AppLayout from '../../layouts/AppLayout.astro';
     status.textContent = 'Loading pending accounts...';
 
     try {
-      // Never approve seed/demo accounts when the API URL is missing.
+      // Without an API URL there are no real accounts to load.
       if (!isLive) throw new Error('Set PUBLIC_API_BASE_URL in your local .env to load real accounts.');
       await requireRole('admin');
       const accounts = await api.admin.approvals() as unknown as PendingBackendAccount[];

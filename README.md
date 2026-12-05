@@ -1,213 +1,120 @@
+<div align="center">
+
+<img src="public/brand/hapag-mark.svg" alt="" width="88">
+
 # Hapag
 
-> A place at the table for everyone.
+**A place at the table for everyone.**
+Surplus food from Baguio shops, sold cheap before it goes to waste, and what still doesn't sell is passed on to the people who need it.
 
-Frontend for Hapag (Tagalog for the dining table), formerly SecondServe. Any food
-place can join: restaurants, carinderias, bakeries, cafes, groceries and caterers.
-They list surplus food at a discount; buyers find it, reserve it, and collect it or
-have it delivered; food that does not sell goes to partner charities and agencies as
-donations. Built from the desktop wireframes with [Astro](https://astro.build) and
-TypeScript.
+[**Open the live app →**](https://se-hapag.vercel.app/login)
 
-This repository holds the **frontend only**. Every screen runs on typed seed data in
-`src/data/`, so the whole flow is clickable before a server exists.
+[![CI](https://github.com/malemanape/Hapag/actions/workflows/ci.yml/badge.svg)](https://github.com/malemanape/Hapag/actions/workflows/ci.yml)
+![Astro](https://img.shields.io/badge/Astro-17150F?logo=astro&logoColor=white)
+![TypeScript](https://img.shields.io/badge/TypeScript-strict-C13D1F?logo=typescript&logoColor=white)
+![FastAPI](https://img.shields.io/badge/FastAPI-17150F?logo=fastapi&logoColor=white)
+![PostgreSQL](https://img.shields.io/badge/PostgreSQL-Supabase-C13D1F?logo=postgresql&logoColor=white)
+![Celery](https://img.shields.io/badge/Celery-Redis-17150F?logo=celery&logoColor=white)
 
-## Monorepo layout and team docs
+<picture>
+  <source media="(prefers-color-scheme: light)" srcset=".github/readme/signin-light.png">
+  <img src=".github/readme/signin-dark.png" alt="Hapag's sign-in screen: the hapag wordmark, &quot;Welcome back.&quot;, three photos of bread and pastries, and a sign-in card with a brick-red button." width="860">
+</picture>
 
-This repo now holds both halves of Hapag:
+</div>
 
-| Folder | What | Deploys to |
-| --- | --- | --- |
-| `/` (this README) | Astro frontend | Vercel |
-| [`backend/`](backend/README.md) | FastAPI API, database models, migrations | Render |
-| [`docs/`](docs/) | [Decisions](docs/DECISIONS.md), [team roles](docs/ROLES.md) | — |
+## About
 
-Start with [CONTRIBUTING.md](CONTRIBUTING.md) for branches, commits and PRs.
-The frontend talks to the API through `src/api/client.ts`; copy `.env.example` to `.env`
-and set `PUBLIC_API_BASE_URL`.
+*Hapag* is Tagalog for the dining table. Restaurants, carinderias, bakeries, cafés and groceries list the food they couldn't sell today at a discount. Buyers reserve it, then pick it up or have it delivered. Food that's still on the shelf close to expiry doesn't get thrown out: Hapag moves it on its own to partner organizations, such as LGUs, government agencies, charities and shelters, as a deeper discount or a free donation.
 
-## Running it
+It's a team project for IT 313 at Saint Louis University: an Astro frontend on Vercel and a FastAPI backend on Render, on Supabase's Postgres and auth.
+
+## How it works
+
+<p align="center">
+  <img src=".github/readme/flow.gif" alt="Animated walkthrough in three steps: a bakery's Manage Listings with a bag of pandesal expiring in two hours; the pandesal is moved to partners, with the notification &quot;Moved to the Surplus Board&quot;; a community kitchen's orders, where the pandesal is marked distributed." width="800">
+  <br>
+  <sub>A redrawn walkthrough with sample shops and food. The screens, wording and flow are the app's.</sub>
+</p>
+
+1. **On sale.** A shop lists surplus with its photo, price, stock, expiry and how it can be collected. Buyers see it on the marketplace straight away, with the original price struck through and the saving spelled out.
+2. **To partners.** A scheduled job checks for food that is close to expiry and still in stock. It moves those listings to the partners' **Surplus Board**, tells the shop ("Moved to the Surplus Board"), lets partners know, and writes an audit record. The shop can lower the price further or make it a free donation.
+3. **Rescued.** A partner claims it, collects it or has it delivered, and marks the order **distributed** once the food has reached the people it serves. Every distributed order counts toward the food rescued in Baguio.
+
+## Four roles, one app
+
+| Role | What they do |
+| --- | --- |
+| **Buyer** | Browse and search the marketplace, save and compare listings, check out a whole cart at once, pick up with a code or track a delivery, and review the shop afterwards. |
+| **Seller** | List food in a four-step form with photo upload, manage stock and prices, hand over orders, offer surplus to partners or donate it, and follow sales, savings and food rescued on an analytics page. |
+| **Partner** | Register as an organization, then buy discounted surplus or claim donations from the Surplus Board, and mark what was handed out as distributed. |
+| **Admin** | Approve sellers and partners, ban accounts, moderate listings, see who is connected, export transactions as CSV, and follow the totals of food rescued. |
+
+## Highlights
+
+**No overselling.** Reservations lock the listing's row in Postgres, so two people can't buy the last item, and a whole cart checks out all at once or not at all. Tests against a real Postgres race two orders for the last unit to prove it.
+
+**Live stock.** When stock changes, every open page updates over WebSockets. With Redis configured, the change reaches every API instance through pub/sub.
+
+**Surplus that moves on its own.** A Celery job on Redis handles listing expiry and surplus escalation. On Render's free plan, which has no background workers, a GitHub Actions schedule calls the same job through a secret-protected endpoint every 15 minutes.
+
+**Secure by default.** Supabase issues the sign-ins and the API checks every token. Each route is guarded by role, sign-up, ordering and other write endpoints are rate limited, and important actions write to an audit log.
+
+**Accessible, light and dark.** WCAG 2.1 AA colour contrast, 44 px touch targets, focus trapped in dialogs, results announced to screen readers, and layouts checked from 320 px to 2560 px. The light and dark themes share one set of colour tokens, and the motion stops for anyone who asks for reduced motion.
+
+<p align="center"><img src=".github/readme/signin-phone.png" alt="The sign-in screen on a phone." width="300"></p>
+
+## Tech stack
+
+| Part | Built with |
+| --- | --- |
+| Frontend | Astro, TypeScript (strict), hand-written CSS, Supabase JS for sign-in |
+| Backend | Python, FastAPI, Pydantic, SQLAlchemy (async) with asyncpg, Alembic |
+| Data and auth | PostgreSQL on Supabase (with `pg_trgm` for typo-tolerant search), Supabase Auth and Storage |
+| Jobs and email | Celery and Redis, Resend |
+| Hosting and CI | Vercel (frontend), Render (API), GitHub Actions (checks, tests and scheduled jobs) |
+
+## Running it locally
+
+**Frontend** (Node 22):
 
 ```bash
 npm install
-npm run dev
+cp .env.example .env    # set PUBLIC_API_BASE_URL and the Supabase keys
+npm run dev             # http://localhost:4321
 ```
 
-The dev server prints a local address, usually <http://localhost:4321>.
+| Command | What it does |
+| --- | --- |
+| `npm run dev` | Dev server with hot reload |
+| `npm run build` | Static build into `dist/` |
+| `npm run check` | Type-check every `.astro` and `.ts` file |
+| `npm test` | Unit tests for the form helpers |
 
-| Command           | What it does                              |
-| ----------------- | ----------------------------------------- |
-| `npm run dev`     | Start the dev server with hot reload      |
-| `npm run build`   | Build the static site into `dist/`        |
-| `npm run preview` | Serve the built site locally              |
-| `npm run check`   | Type-check every `.astro` and `.ts` file  |
+**Backend** (Python 3.12): see [`backend/README.md`](backend/README.md) for the Supabase setup, environment variables and deployment.
 
-## Screens
-
-**Entry**
-
-| Route       | Screen                                                  |
-| ----------- | ------------------------------------------------------- |
-| `/`         | Redirects to sign-in                                    |
-| `/login`    | Sign in; each role lands on its own dashboard           |
-| `/register` | Create an account; sellers also give a business name    |
-
-**Buyer**
-
-| Route                  | Screen                                                              |
-| ---------------------- | ------------------------------------------------------------------- |
-| `/buyer/shop`          | Today's pick, photo categories, search, grid, selected item and cart |
-| `/buyer/listing/:id`   | Listing detail: price and discount, pickup, shop reviews, reserve   |
-| `/buyer/wishlist`      | Saved listings; choose up to three to compare                       |
-| `/buyer/compare`       | Saved listings side by side (`?ids=` picks them)                    |
-| `/buyer/cart`          | Cart grouped by shop, order summary, empty state                    |
-| `/buyer/pending`       | Reserved and ready-for-pickup orders                                |
-| `/buyer/history`       | Completed orders, write a review, clear history                     |
-| `/buyer/notifications` | Notification centre                                                 |
-| `/buyer/profile`       | Username and password, log out                                      |
-| `/buyer/help`          | FAQ and who to ask                                                  |
-
-**Seller**
-
-| Route                   | Screen                                                     |
-| ----------------------- | ---------------------------------------------------------- |
-| `/seller`               | Overview: expiry stats and a 3-day filter                  |
-| `/seller/analytics`     | Revenue, items rescued, savings, daily chart, top items    |
-| `/seller/add-listing`   | Four-step listing wizard plus photo capture and upload     |
-| `/seller/shop-profile`  | Public shop profile: logo, description, area, category tags |
-| `/seller/listed-items`  | Read-only shelf                                            |
-| `/seller/manage`        | Select a listing to edit, mark sold, withdraw or delete    |
-| `/seller/handover`      | Reservations to hand over, and the completed order record  |
-| `/seller/reviews`       | Average rating, rating breakdown and every review          |
-| `/seller/notifications` | Notification centre                                        |
-| `/seller/profile`       | Same profile screen as the buyer, labelled for sellers     |
-| `/seller/help`          | FAQ and who to ask                                         |
-
-**Administrator**
-
-| Route                  | Screen                                         |
-| ---------------------- | ---------------------------------------------- |
-| `/admin`               | User management: search, filter, ban and unban |
-| `/admin/approvals`     | Approve or decline new accounts                |
-| `/admin/decisions`     | Record of every past decision                  |
-| `/admin/moderation`    | Review listings, flag or remove them           |
-| `/admin/sessions`      | Who is connected right now                     |
-| `/admin/notifications` | Notification centre                            |
-| `/admin/help`          | FAQ and who to ask                             |
-
-## How it is put together
-
-```
-docs/
-  api-contract.md          The API the frontend is built against, for the backend team
-  requirements-coverage.md How each NFR-USER-U requirement and PERS-3 is met
-public/
-  brand/        hapag-mark.svg (app tile: the h of hapag drawn as a table with a bowl
-                on it; cream table, lime bowl, brick tile), also the favicon,
-                hapag-mark.png (512 px, app icon and PNG favicon),
-                hapag-symbol.svg / hapag-symbol-color.svg (the mark without the
-                tile, in ink and in brick, for light backgrounds),
-                hapag-logo.png (full square lockup with the tagline)
-  photos/       Food photographs, one per listing type, with CREDITS.md
-src/
-  components/   Logo, Icon, Sidebar, ThemeToggle, FoodArt (listing photo), ListingCard,
-                Stars, NotificationCenter, HelpCenter,
-                QuantityStepper, Dialog, ProfilePanel
-  api/          contract.ts (every endpoint, typed), client.ts (calls the server,
-                or answers from seed data until one is configured)
-  data/         types.ts (domain model), store.ts (seed data), nav.ts (sidebar
-                items and their icons), icons.ts (icon names)
-  layouts/      BaseLayout (window chrome), AppLayout (sidebar, main column and
-                an optional summary rail), AuthLayout (split screen for connect,
-                sign-in and register)
-  pages/        One file per screen, grouped by role
-  scripts/      Shared client behaviour: dialog (focus trap and restore),
-                filters, selection, announce (screen-reader status),
-                theme (light and dark), nav-drawer (menu below 1000px),
-                wishlist, request (API calls from buttons, with errors shown),
-                demo-forms (sign-in and profile stand-ins)
-  styles/       global.css — design tokens and shared primitives
+```bash
+cd backend
+pip install -r requirements-dev.txt
+uvicorn app.main:app --reload    # http://localhost:8000/docs
+pytest
 ```
 
-- **Types first.** `src/data/types.ts` mirrors the entity diagram from the
-  wireframes: `User`, `Listing`, `Order`, plus the status unions each screen
-  switches on. Seed data in `store.ts` is typed against it, so a wrong status or a
-  missing field is a build error.
-- **Plain CSS.** Design tokens live on `:root` in `global.css`: colours, a type
-  scale with an 11px floor, motion durations and easing, radii and spacing.
-  Shared patterns (listing grid, grid tile, action bar, tables, chips, filters)
-  live there too; components and pages carry only their own scoped styles. No CSS
-  framework.
-- **Accessible by default (WCAG 2.1 AA).** Text colours hold 4.5:1 on every
-  surface they sit on. Every button, link-button, filter, stepper and field is
-  at least 44 by 44px. Dialogs trap and restore focus, the menu drawer returns
-  focus to its button, filter results and actions are announced through one
-  polite status region, failed server calls are shown and announced, and every
-  selectable card works from the keyboard. Motion respects
-  `prefers-reduced-motion`.
-- **Clear pricing.** Wherever a price is shown (cards, today's pick, listing
-  detail, cart, compare) the original price is struck through, the discount
-  percentage sits beside it in a brick badge, and the amount saved is spelled
-  out.
-- **Forms explain themselves.** Errors appear under the field in plain words
-  and say how to fix them; info buttons beside fields open short explanations;
-  buttons waiting on the server show a spinner. See
-  `docs/requirements-coverage.md` for the full mapping to the spec.
-- **No client framework.** Filtering, search, selection, steppers and dialogs are
-  small TypeScript modules in `src/scripts/`, imported by each page's `<script>`
-  block, so pages ship almost no JavaScript.
-- **320px to 2560px.** Every screen is checked at 320, 768, 1024, 1440 and
-  2560px with no sideways scrolling of the page. Above 1280px the sidebar shows
-  labels; from 1000 to 1279px it folds to icons; below 1000px it becomes a
-  drawer opened from a top bar, and the summary panel moves under the content.
-  Data tables and the analytics chart scroll inside their own box on narrow
-  screens. Above 2200px the app stays centred.
-- **The look.** A dark working surface built from the brand's near-black ink,
-  brick on actions and the active place, lime on counts and items that need
-  attention, and the cream paper colour for text. Every signed-in screen has the
-  same three parts: a sidebar with the role's sections, the main column, and,
-  where a screen acts on one thing at a time, a summary rail on the right (the
-  selected listing and cart on Shop, the order summary on View Cart, the
-  selected listing's actions on Manage Listings and Item Moderation).
-- **Glass, not outlines.** Panels, cards, the sidebar and dialogs are
-  translucent and blur a slow wash of brand colour behind them. Nothing has a
-  border: surfaces are told apart by tone, controls by a tinted fill. Only the
-  keyboard focus ring draws a line. The wash stops moving when the system asks
-  for reduced motion.
-- **Light and dark.** A small round button beside the account name in the
-  sidebar (and in the footer of the sign-in screens) switches themes. The
-  choice is saved in the browser and applied by a small inline script in
-  `BaseLayout` before the page paints, so a reload never flashes the other
-  theme. Both themes are the same set of roles in `global.css`.
-- **Spacing** uses one 4px-step scale (`--sp-1` to `--sp-16`), one gutter
-  between sibling blocks and a wider step between sections.
-- **Photos, not drawings.** `FoodArt.astro` shows an openly licensed photograph
-  for each `FoodArt` key from `public/photos/`. They stand in for sellers' own
-  uploads; `public/photos/CREDITS.md` lists each one's author and licence.
-- **Icons** are drawn once in `Icon.astro` on a 24px grid with one stroke
-  weight.
-- **Branding** lives in `public/brand/`. `Logo.astro` takes a `variant`:
-  `lockup` (mark plus wordmark — the app chrome and the sign-in screens),
-  `mark` (the tile alone) or `full` (the square logo, wordmark included). The
-  mark also serves as the favicon and the touch icon.
+The database tests need a throwaway Postgres in `TEST_DATABASE_URL` and are skipped without one. CI runs them against Postgres 16 on every push.
 
-## Connecting it to a backend
-
-The API the frontend expects is written down in `docs/api-contract.md` and typed
-in `src/api/contract.ts`; please confirm or change it early.
-
-Point the frontend at the API in a `.env` file at the project root:
+## Project layout
 
 ```
-PUBLIC_API_BASE_URL=http://localhost:8000/api
+src/            Astro frontend: pages by role, components, layouts, client scripts, styles
+public/         Brand marks and the food photos (credits in public/photos/CREDITS.md)
+backend/app/    FastAPI app: routers, services, models, schemas, workers, realtime
+backend/alembic Database migrations
+backend/tests   Unit tests, and Postgres tests for locking, admin and orders
+docs/           API contract, decisions, roles, brand, requirements coverage, backups
 ```
 
-With it set, the seller and administrator actions (publish, edit, mark sold,
-withdraw, delete, mark ready, ban, approve, flag, remove, refresh sessions) and
-reviews and notifications go to the server through `src/api/client.ts`. Without
-it, the same calls answer from the seed data in `src/data/store.ts`.
+## Team
 
-Still on seed data: the first render of every list (pages are built
-statically), and the buyer's Shop, cart, checkout and wishlist, whose endpoints
-are open questions in the contract. Sign-in, register and profile forms use
-`src/scripts/demo-forms.ts`, which keeps field values out of the address bar.
+Built by a team of five for IT 313. Who owned what is in [`docs/ROLES.md`](docs/ROLES.md), and how we worked (branches, commits, reviews) is in [`CONTRIBUTING.md`](CONTRIBUTING.md). The decisions we made along the way, including the rename from SecondServe, are in [`docs/DECISIONS.md`](docs/DECISIONS.md).
+
+Food photos are from Wikimedia Commons under CC0 and CC BY-SA. See [`public/photos/CREDITS.md`](public/photos/CREDITS.md).

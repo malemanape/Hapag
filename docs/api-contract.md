@@ -1,15 +1,16 @@
-# Hapag API contract (proposal)
+# Hapag API contract (original proposal)
 
-This is the API the frontend is built against. It is a proposal for the backend
-team to confirm or change early, so neither side waits on the other. The same
-endpoints are typed in `src/api/contract.ts`; the frontend calls them through
-`src/api/client.ts`.
+This was the first agreement between the frontend and backend, written before the
+API existed so neither side waited on the other. The API has grown past it: the
+live reference is the OpenAPI page the backend serves at `/docs`, with the shapes
+in `backend/app/schemas/`. The frontend's typed calls are in `src/api/contract.ts`
+and `src/api/client.ts`.
 
 ## Conventions
 
 - Base URL comes from `PUBLIC_API_BASE_URL` (for example
-  `http://localhost:8000/api` locally, the Render URL in production). Without it the frontend runs on seed data.
-- JSON in and out. Sessions use a cookie (`credentials: include`).
+  `http://localhost:8000/api` locally, the Render URL in production).
+- JSON in and out. Requests carry the Supabase access token as `Authorization: Bearer`.
 - Errors return a status code and `{ "message": "…" }`. The frontend shows the
   message to the user, so write it for a person.
 - Money is a number in pesos (`60` is ₱60.00). Dates are ISO local date-times
@@ -94,8 +95,7 @@ Notifications already match: `GET /notifications`, `POST /notifications/:id/read
 | --- | --- | --- | --- |
 | POST | `/reviews` | `{ orderId, rating (1-5), comment }` | `Review` |
 
-Still to agree: listings for the Shop, cart, checkout, pending orders, order
-history and the wishlist. The buyer screens read seed data for these today.
+The buyer's Shop, checkout, orders and saved listings were agreed later; see `/docs`.
 
 ## Partner
 
@@ -143,11 +143,9 @@ delivery goes `pending` → `preparing` (seller marks it ready) →
 | POST | `/notifications/:id/read` | | 204 |
 | POST | `/notifications/read-all` | | 204 |
 
-## Open questions for the backend team
+## How the open questions were settled
 
-1. Sign-in: the desktop app connects to a server address first. Is the session
-   a cookie, or should the client send a token header?
-2. Photo upload: multipart to `POST /photos` returning `{ photoId, url }`?
-3. Pagination for long lists (users, order history): page and size, or a cursor?
-4. Live updates (a reservation arriving, an order turning ready): polling, or a
-   WebSocket the app can subscribe to?
+1. Sign-in: Supabase Auth; the client sends the access token as a bearer header.
+2. Photo upload: multipart to `POST /listings/{id}/image`, stored in Supabase Storage.
+3. Pagination: limit and offset on the listings feed, with the total in the response.
+4. Live updates: a WebSocket for stock counts, plus in-app notifications.

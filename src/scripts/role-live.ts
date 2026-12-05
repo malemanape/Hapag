@@ -243,7 +243,7 @@ const categories: [string, string][] = [
   ["groceries", "Groceries"],
   ["other", "Other"],
 ];
-export function listingFields(x?: BackendListing, pickup = "") {
+function listingFields(x?: BackendListing, pickup = "") {
   const form = e("form", "", "panel rl-form");
   const name = input("name", x?.name ?? "");
   name.placeholder = "Enter food name";
@@ -909,7 +909,7 @@ export async function initRoleLive() {
             entry.append(day,bar,value,e("span",`${x.itemsSold} ${x.itemsSold===1?"item":"items"}`,"muted")); chart.append(entry);
           });
           content.append(chart);
-          // Derive additional analytics from actual completed orders, not demo sales logs.
+          // The rest of the analytics, computed from completed orders.
           const [orders, listings] = await Promise.all([
             request<LiveOrder[]>("GET", "/orders/mine"),
             request<BackendListing[]>("GET", "/listings/mine"),

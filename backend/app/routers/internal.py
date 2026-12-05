@@ -1,4 +1,4 @@
-"""Endpoints for SecondServe's own automation, not for people. Owner: Role 1.
+"""Endpoints for Hapag's own automation, not for people.
 
 POST /api/internal/run-jobs runs the scheduled jobs (services/jobs.py). The
 "Scheduled jobs" GitHub Action calls it every 15 minutes with the shared secret.

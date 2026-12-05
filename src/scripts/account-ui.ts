@@ -52,7 +52,7 @@ export async function requireRole(role: Role): Promise<BackendUser> {
   return user;
 }
 
-export function setAccountName(name: string): void {
+function setAccountName(name: string): void {
   document.querySelectorAll<HTMLElement>('.sidebar .account-name, .profile .username')
     .forEach((element) => { element.textContent = name; });
   document.querySelectorAll<HTMLElement>('.sidebar .account .avatar, .profile .avatar')
