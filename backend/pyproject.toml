@@ -1,6 +1,6 @@
 [project]
 name = "hapag-api"
-version = "0.1.0"
+version = "1.0.0"
 description = "Hapag backend (FastAPI)"
 requires-python = ">=3.10"
 
