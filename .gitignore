@@ -17,9 +17,6 @@ venv/
 .mypy_cache/
 .ruff_cache/
 
-# Playwright E2E
-test-results/
-playwright-report/
 
 # Files Claude sent in chat
 Claude outputs/
