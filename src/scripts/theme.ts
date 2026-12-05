@@ -11,7 +11,7 @@ export type Theme = 'dark' | 'light';
 
 const STORAGE_KEY = 'hapag-theme';
 
-export function currentTheme(): Theme {
+function currentTheme(): Theme {
   return document.documentElement.dataset.theme === 'light' ? 'light' : 'dark';
 }
 
@@ -31,7 +31,7 @@ function syncToggles(theme: Theme): void {
   });
 }
 
-export function setTheme(theme: Theme): void {
+function setTheme(theme: Theme): void {
   const root = document.documentElement;
   // Switch every surface in one frame instead of letting each transition.
   root.classList.add('theme-switching');

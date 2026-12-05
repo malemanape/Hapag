@@ -14,7 +14,7 @@ export interface NavItem {
   countNoun?: string;
 }
 
-export const buyerNav: NavItem[] = [
+const buyerNav: NavItem[] = [
   { label: 'Shop', href: '/buyer/shop', icon: 'bag' },
   { label: 'Wishlist', href: '/buyer/wishlist', icon: 'heart' },
   { label: 'View Cart', href: '/buyer/cart', icon: 'cart' },
@@ -25,7 +25,7 @@ export const buyerNav: NavItem[] = [
   { label: 'Help & FAQ', href: '/buyer/help', icon: 'help' },
 ];
 
-export const sellerNav: NavItem[] = [
+const sellerNav: NavItem[] = [
   { label: 'Overview', href: '/seller', icon: 'grid' },
   { label: 'Analytics', href: '/seller/analytics', icon: 'chart' },
   { label: 'Add Listing', href: '/seller/add-listing', icon: 'plus' },
@@ -39,7 +39,7 @@ export const sellerNav: NavItem[] = [
   { label: 'Help & FAQ', href: '/seller/help', icon: 'help' },
 ];
 
-export const partnerNav: NavItem[] = [
+const partnerNav: NavItem[] = [
   { label: 'Surplus Board', href: '/partner', icon: 'bag' },
   { label: 'My Orders', href: '/partner/orders', icon: 'receipt' },
   { label: 'Notifications', href: '/partner/notifications', icon: 'bell' },
@@ -47,7 +47,7 @@ export const partnerNav: NavItem[] = [
   { label: 'Help & FAQ', href: '/partner/help', icon: 'help' },
 ];
 
-export const adminNav: NavItem[] = [
+const adminNav: NavItem[] = [
   { label: 'User Management', href: '/admin', icon: 'users' },
   { label: 'Pending Approvals', href: '/admin/approvals', icon: 'user-check' },
   { label: 'Approved/Declined Users', href: '/admin/decisions', icon: 'list-check' },

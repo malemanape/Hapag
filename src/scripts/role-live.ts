@@ -243,7 +243,7 @@ const categories: [string, string][] = [
   ["groceries", "Groceries"],
   ["other", "Other"],
 ];
-export function listingFields(x?: BackendListing, pickup = "") {
+function listingFields(x?: BackendListing, pickup = "") {
   const form = e("form", "", "panel rl-form");
   const name = input("name", x?.name ?? "");
   name.placeholder = "Enter food name";
