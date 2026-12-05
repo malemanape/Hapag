@@ -1,4 +1,4 @@
-"""SecondServe API entry point.
+"""Hapag API entry point.
 
 Run locally:   uvicorn app.main:app --reload
 Docs:          http://localhost:8000/docs  (interactive, generated from the code)
@@ -66,7 +66,7 @@ def _handle_rate_limit(request: Request, exc: Exception) -> Response:
 def create_app() -> FastAPI:
     settings = get_settings()
     app = FastAPI(
-        title="SecondServe API",
+        title="Hapag API",
         version="0.1.0",
         description="Marketplace for surplus and near-expiry food. Pickup only.",
         lifespan=lifespan,

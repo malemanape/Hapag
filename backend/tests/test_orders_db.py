@@ -1,7 +1,7 @@
 """Order and search tests against a real Postgres (row locking can't be tested without one).
 
 Skipped unless TEST_DATABASE_URL is set, for example:
-    TEST_DATABASE_URL=postgresql+asyncpg://postgres:postgres@localhost:5432/secondserve_test pytest
+    TEST_DATABASE_URL=postgresql+asyncpg://postgres:postgres@localhost:5432/hapag_test pytest
 Use a throwaway database: the tables are dropped and recreated for every test.
 """
 

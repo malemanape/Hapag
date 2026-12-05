@@ -1,4 +1,4 @@
-# SecondServe API (backend)
+# Hapag API (backend)
 
 FastAPI + SQLAlchemy (async) on Supabase Postgres. Supabase Auth handles sign-up,
 login and password hashing; this API checks the token on every request.
@@ -156,7 +156,7 @@ Row locking can't be tested without a real database. Point `TEST_DATABASE_URL` a
 **throwaway** database (its tables are dropped and recreated on every test), never Supabase:
 
 ```powershell
-$env:TEST_DATABASE_URL = "postgresql+asyncpg://postgres:postgres@localhost:5432/secondserve_test"
+$env:TEST_DATABASE_URL = "postgresql+asyncpg://postgres:postgres@localhost:5432/hapag_test"
 pytest
 ```
 

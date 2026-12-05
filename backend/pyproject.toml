@@ -1,7 +1,7 @@
 [project]
-name = "secondserve-api"
+name = "hapag-api"
 version = "0.1.0"
-description = "SecondServe backend (FastAPI)"
+description = "Hapag backend (FastAPI)"
 requires-python = ">=3.10"
 
 [tool.ruff]

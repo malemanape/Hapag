@@ -465,7 +465,7 @@ async def export_transactions(
 
     audit.record(db, actor_id=admin.id, action="admin.export", entity_type="order")
     await db.commit()
-    filename = f"secondserve-transactions-{datetime.now(timezone.utc):%Y%m%d}.csv"
+    filename = f"hapag-transactions-{datetime.now(timezone.utc):%Y%m%d}.csv"
     return Response(
         content=out.getvalue(),
         media_type="text/csv; charset=utf-8",
