@@ -1,4 +1,4 @@
-# Runtime dependencies for the SecondServe API.
+# Runtime dependencies for the Hapag API.
 # Install with:  pip install -r requirements.txt
 fastapi>=0.115
 uvicorn[standard]>=0.30

@@ -1,7 +1,7 @@
 [project]
-name = "secondserve-api"
-version = "0.1.0"
-description = "SecondServe backend (FastAPI)"
+name = "hapag-api"
+version = "1.0.0"
+description = "Hapag backend (FastAPI)"
 requires-python = ">=3.10"
 
 [tool.ruff]
@@ -18,3 +18,4 @@ ignore = ["B008"]
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"

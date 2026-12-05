@@ -1,7 +1,4 @@
-"""Orders: reserve, track, hand over (UC-10, UC-11).
-
-Owner: Role 3 (Backend Developer, Marketplace & Orders).
-"""
+"""Orders: reserve, track, hand over (UC-10, UC-11)."""
 
 import uuid
 

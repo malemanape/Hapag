@@ -1,8 +1,7 @@
 """Listings: browse, search, create, edit, withdraw.
 
-Owner: Role 3 (Backend Developer, Marketplace & Orders).
-This file is the worked example the rest of the API follows:
-schemas in, eligibility check, audit record, commit, schema out.
+Every write follows the same path: schemas in, eligibility check, audit record,
+commit, schema out.
 """
 
 import uuid

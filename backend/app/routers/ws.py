@@ -1,4 +1,4 @@
-"""WebSocket endpoint for live stock counts. Owner: Role 3."""
+"""WebSocket endpoint for live stock counts."""
 
 from fastapi import APIRouter, WebSocket, WebSocketDisconnect
 

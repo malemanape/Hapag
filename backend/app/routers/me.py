@@ -1,7 +1,5 @@
 """The logged-in user's own account (UC-01, FR-USER-S-1/2, FR-USER-B-1/2).
 
-Owner: Role 1 (Project Lead).
-
 Sign-up flow:
 1. Frontend calls supabase.auth.signUp({ email, password }). Supabase emails a
    verification link and hashes the password.

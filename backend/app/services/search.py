@@ -1,7 +1,6 @@
 """Listing search shared by the marketplace feed and the partner Surplus Board.
 
 pg_trgm gives typo-tolerant matching; the trigram index on listings.name keeps it fast.
-Ported from Ethan's backend-updates branch, using the channel model on dev.
 """
 
 from datetime import datetime, timezone

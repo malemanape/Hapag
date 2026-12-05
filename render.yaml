@@ -1,4 +1,4 @@
-# Render Blueprint for the SecondServe API.
+# Render Blueprint for the Hapag API.
 # Render dashboard > New > Blueprint > pick this repo.
 # Secret values (sync: false) are typed into the dashboard, never committed.
 services:

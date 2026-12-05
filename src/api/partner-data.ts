@@ -5,7 +5,6 @@ import type {
   Listing,
   Order,
   PartnerProfile,
-  ShopProfile,
 } from "../data/types";
 
 const validArt = new Set<string>([
@@ -209,18 +208,4 @@ export function partnerProfileFromUser(data: BackendUser): PartnerProfile {
     };
   }
   return data.partnerProfile;
-}
-
-export function shopProfileFromUser(data: BackendUser): ShopProfile {
-  const profile = data.sellerProfile;
-  if (data.role !== "seller" || !profile) {
-    throw { status: 403, message: "No seller profile found on this account." };
-  }
-  return {
-    shopName: profile.businessName,
-    description: profile.description ?? "",
-    location: profile.businessAddress,
-    tags: [], // Shop tags have no matching field in the current backend schema.
-    logoUrl: profile.logoUrl ?? undefined,
-  };
 }

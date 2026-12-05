@@ -58,7 +58,7 @@ export interface ReviewInput {
   comment: string;
 }
 
-/** Actual wire contracts, not the old demo UI model. See backend/app/schemas for full definitions. */
+/** Wire contracts as the backend sends them; full definitions are in backend/app/schemas. */
 export interface Endpoints {
   "GET /listings/mine": { response: BackendListing[] };
   "GET /listings": {
